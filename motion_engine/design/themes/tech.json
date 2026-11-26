@@ -1,0 +1,7 @@
+{
+  "name": "tech",
+  "colors": {"bg0": "#0b1020", "bg1": "#1b2a6b", "accent1": "#ff5fa2", "accent2": "#ffb347", "text": "#ffffff", "card": "#0b1020"},
+  "card_alpha": 0.66,
+  "radius": 56,
+  "motion": {"stiffness": 180, "damping": 15, "stagger": 0.11}
+}

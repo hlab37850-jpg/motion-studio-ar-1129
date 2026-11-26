@@ -1,0 +1,33 @@
+<!doctype html><html><head><meta charset="utf-8"><style>
+__FONTFACE__
+html,body{margin:0;padding:0;width:__OW__px;height:__OH__px;overflow:hidden;background:__BG0__}
+#stage{position:absolute;left:0;top:0;width:__LW__px;height:__LH__px;transform-origin:0 0;overflow:hidden;
+  background:__BG0__}
+#cam{position:absolute;inset:0;transform-origin:50% 50%;will-change:transform}
+.layer{position:absolute;inset:-12%}
+#bg{background:radial-gradient(60% 45% at 30% 25%,__BG1__,__BG0__ 72%)}
+.blob{position:absolute;border-radius:50%;filter:blur(3px)}
+#b0{width:__B0__px;height:__B0__px;left:55%;top:14%;background:linear-gradient(135deg,__A1__,__A2__)}
+#b1{width:__B1__px;height:__B1__px;left:6%;top:62%;background:linear-gradient(135deg,__A2__,__A1__);opacity:.85}
+#wrap{position:absolute;left:0;right:0;top:__SAFE_TOP__px;bottom:__SAFE_BOT__px;display:flex;align-items:center;justify-content:center}
+#card{direction:rtl;box-sizing:border-box;max-width:86%;padding:__PAD__px;border-radius:__RADIUS__px;
+  background:rgba(__CARD_RGB__,__CARD_A__);backdrop-filter:blur(30px);-webkit-backdrop-filter:blur(30px);
+  border:2px solid rgba(255,255,255,.22);box-shadow:0 40px 90px rgba(0,0,0,.5);text-align:center;
+  display:flex;flex-wrap:wrap;justify-content:center;gap:__GAP__px __WGAP__px}
+.w{display:inline-block;color:__TEXT__;font:700 __FS__px/1.35 'Cairo','Tajawal','Noto Sans Arabic','IBM Plex Sans Arabic','Amiri','DejaVu Sans',sans-serif;
+  text-shadow:0 8px 28px rgba(0,0,0,.45);will-change:transform,opacity,filter}
+#vig{position:absolute;inset:0;pointer-events:none;background:radial-gradient(75% 65% at 50% 50%,transparent 55%,rgba(0,0,0,.55) 100%)}
+</style></head><body>
+<div id="stage"><div id="cam"><div class="layer" id="bg"></div>
+<div class="layer"><div class="blob" id="b0"></div><div class="blob" id="b1"></div></div>
+<div id="wrap"><div id="card">__WORDS__</div></div></div><div id="vig"></div></div>
+<script>
+const $=id=>document.getElementById(id);const words=[...document.querySelectorAll('.w')];
+window.setScale=k=>{$('stage').style.transform='scale('+k+')'};
+window.setState=s=>{
+ $('cam').style.transform=`translate(${s.cam.x}px,${s.cam.y}px) rotate(${s.cam.rot}deg) scale(${s.cam.scale})`;
+ for(const i of [0,1]){const b=s.blobs[i];$('b'+i).style.transform=`translate(${b.x}px,${b.y}px) scale(${b.s})`;}
+ const c=$('card');c.style.opacity=s.card.opacity;c.style.transform=`translateY(${s.card.y}px) scale(${s.card.scale})`;
+ words.forEach((w,i)=>{const d=s.words[i];w.style.opacity=d.opacity;w.style.transform=`translateY(${d.y}px) scale(${d.scale})`;w.style.filter=`blur(${d.blur}px)`;});
+};
+</script></body></html>

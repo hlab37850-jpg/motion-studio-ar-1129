@@ -1,0 +1,39 @@
+name: render
+on:
+  push:
+    paths: ["motion_engine/**", "tests/**", ".github/workflows/**"]
+  workflow_dispatch:
+    inputs:
+      text:     { description: "النص", required: true, default: "مرحبًا بكم في عالم الموشن الرقمي" }
+      duration: { description: "المدة بالثواني", required: false, default: "6" }
+      preview:  { description: "معاينة نصف الدقة", required: false, default: "false" }
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: { python-version: "3.12" }
+      - run: pip install numpy pillow
+      - run: python -m unittest discover -s tests -v
+  render:
+    if: github.event_name == 'workflow_dispatch'
+    needs: test
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: { python-version: "3.12" }
+      - run: sudo apt-get update && sudo apt-get install -y ffmpeg fonts-noto-core fonts-hosny-amiri
+      - run: pip install -r requirements.txt && python -m playwright install --with-deps chromium
+      - name: Render
+        env:
+          TEXT: ${{ inputs.text }}
+          DUR: ${{ inputs.duration }}
+          PREV: ${{ inputs.preview }}
+        run: |
+          EXTRA=""; [ "$PREV" = "true" ] && EXTRA="--preview"
+          mkdir -p out
+          python -m motion_engine --text "$TEXT" --duration "$DUR" --workers 0 --out out/video.mp4 $EXTRA | tee out/render_info.json
+      - uses: actions/upload-artifact@v4
+        with: { name: video, path: out/ }
