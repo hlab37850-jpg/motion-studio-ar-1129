@@ -4,7 +4,7 @@ on:
     paths: ["motion_engine/**", "tests/**", ".github/workflows/**"]
   workflow_dispatch:
     inputs:
-      text:     { description: "النص", required: true, default: "مرحبًا بكم في عالم الموشن|حركة ناعمة بفيزياء حقيقية|عربية سليمة من اليمين لليسار|ظلال وبلور وتنعيم كامل|كاميرا بطيئة وعمق متحرك|رندر حتمي بنفس النتيجة دائمًا|مجاني بالكامل بلا أي مفتاح|ابدأ صناعة فيديوك الآن" }
+      text:     { description: "النص (افصل المشاهد بـ |)", required: true, default: "مرحبًا بكم في عالم الموشن|حركة ناعمة بفيزياء حقيقية|عربية سليمة من اليمين لليسار|ظلال وبلور وتنعيم كامل|كاميرا بطيئة وعمق متحرك|رندر حتمي بنفس النتيجة دائمًا|مجاني بالكامل بلا أي مفتاح|ابدأ صناعة فيديوك الآن" }
       duration: { description: "المدة بالثواني", required: false, default: "40" }
       preview:  { description: "معاينة نصف الدقة", required: false, default: "false" }
 jobs:
@@ -21,6 +21,8 @@ jobs:
     needs: test
     runs-on: ubuntu-latest
     timeout-minutes: 120
+    permissions:
+      contents: write          # لإنشاء Release وإرفاق الفيديو (لا يستهلك حصة artifacts)
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
@@ -36,5 +38,16 @@ jobs:
           EXTRA=""; [ "$PREV" = "true" ] && EXTRA="--preview"
           mkdir -p out
           python -m motion_engine --text "$TEXT" --duration "$DUR" --workers 0 --out out/video.mp4 $EXTRA | tee out/render_info.json
-      - uses: actions/upload-artifact@v4
-        with: { name: video, path: out/ }
+          ls -la out
+      - name: Share copy (smaller file for phones)
+        run: |
+          ffmpeg -v error -y -i out/video.mp4 -c:v libx264 -crf 21 -preset medium -pix_fmt yuv420p \
+            -colorspace bt709 -color_primaries bt709 -color_trc bt709 -color_range tv -movflags +faststart out/video_share.mp4
+          ls -la out
+      - name: Publish to GitHub Release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release create "render-${{ github.run_id }}" out/video.mp4 out/video_share.mp4 out/render_info.json \
+            --repo "$GITHUB_REPOSITORY" --title "Render ${{ github.run_id }}" \
+            --notes "video.mp4 = master (CRF16)، video_share.mp4 = نسخة أصغر للهاتف (CRF21، إعادة ترميز)"
