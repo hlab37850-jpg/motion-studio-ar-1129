@@ -4,8 +4,8 @@ on:
     paths: ["motion_engine/**", "tests/**", ".github/workflows/**"]
   workflow_dispatch:
     inputs:
-      text:     { description: "النص", required: true, default: "مرحبًا بكم في عالم الموشن الرقمي" }
-      duration: { description: "المدة بالثواني", required: false, default: "6" }
+      text:     { description: "النص", required: true, default: "مرحبًا بكم في عالم الموشن|حركة ناعمة بفيزياء حقيقية|عربية سليمة من اليمين لليسار|ظلال وبلور وتنعيم كامل|كاميرا بطيئة وعمق متحرك|رندر حتمي بنفس النتيجة دائمًا|مجاني بالكامل بلا أي مفتاح|ابدأ صناعة فيديوك الآن" }
+      duration: { description: "المدة بالثواني", required: false, default: "40" }
       preview:  { description: "معاينة نصف الدقة", required: false, default: "false" }
 jobs:
   test:
@@ -20,6 +20,7 @@ jobs:
     if: github.event_name == 'workflow_dispatch'
     needs: test
     runs-on: ubuntu-latest
+    timeout-minutes: 120
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5

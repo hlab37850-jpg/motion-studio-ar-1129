@@ -20,7 +20,9 @@ def _r(x: float) -> float:
 
 
 class HookScene:
-    def __init__(self, text: str, duration: float = 4.0, theme: str = "tech", aspect: str = "9:16"):
+    def __init__(self, text: str, duration: float = 4.0, theme: str = "tech", aspect: str = "9:16", variant: int = 0):
+        self.variant = variant
+        self.sgn = -1.0 if variant % 2 else 1.0
         self.text, self.duration, self.theme_name, self.aspect = text, duration, theme, aspect
         self.theme = load_theme(theme)
         self.words = text.split()
@@ -29,7 +31,8 @@ class HookScene:
         self.lw, self.lh = ASPECTS[aspect]
         m = self.theme["motion"]
         self.starts = stagger(len(self.words), m["stagger"], start=0.35)
-        self.cam_scale = Track([(0, 1.0), (duration, 1.07, "in_out_cubic")])
+        z0, z1 = (1.0, 1.07) if variant % 2 == 0 else (1.07, 1.0)
+        self.cam_scale = Track([(0, z0), (duration, z1, "in_out_cubic")])
         self.card_in = Track([(0, 0.0), (0.45, 1.0, "out_expo")])
 
     # ---- pure frame(t) -> state ----
@@ -37,13 +40,13 @@ class HookScene:
         m = self.theme["motion"]
         d = max(self.duration, 1e-6)
         u = clamp(t / d)
-        cam = {"x": _r(18 * math.sin(t * 0.55)), "y": _r(-26 * u + 10 * math.sin(t * 0.8 + 1.0)),
-               "rot": _r(0.5 * math.sin(t * 0.37)), "scale": _r(self.cam_scale(t))}
+        cam = {"x": _r(self.sgn * 18 * math.sin(t * 0.55)), "y": _r(-26 * u + 10 * math.sin(t * 0.8 + 1.0)),
+               "rot": _r(self.sgn * 0.5 * math.sin(t * 0.37)), "scale": _r(self.cam_scale(t))}
         # parallax: background layers move with different depth factors; "breathing" scale
         blobs = [
-            {"x": _r(70 * math.sin(t * 0.9) - 40 * u * 1.6), "y": _r(50 * math.cos(t * 0.7) - 90 * u),
+            {"x": _r(self.sgn * (70 * math.sin(t * 0.9) - 40 * u * 1.6)), "y": _r(50 * math.cos(t * 0.7) - 90 * u),
              "s": _r(1.0 + 0.06 * math.sin(t * 1.6))},
-            {"x": _r(-60 * math.cos(t * 0.6) + 30 * u), "y": _r(40 * math.sin(t * 0.85 + 2.0) - 40 * u),
+            {"x": _r(self.sgn * (-60 * math.cos(t * 0.6) + 30 * u)), "y": _r(40 * math.sin(t * 0.85 + 2.0) - 40 * u),
              "s": _r(1.0 + 0.05 * math.sin(t * 1.3 + 1.0))},
         ]
         ci = self.card_in(t)
