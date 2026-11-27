@@ -4,7 +4,8 @@ on:
     paths: ["motion_engine/**", "tests/**", ".github/workflows/**"]
   workflow_dispatch:
     inputs:
-      text:     { description: "النص (افصل المشاهد بـ |)", required: true, default: "مرحبًا بكم في عالم الموشن|حركة ناعمة بفيزياء حقيقية|عربية سليمة من اليمين لليسار|ظلال وبلور وتنعيم كامل|كاميرا بطيئة وعمق متحرك|رندر حتمي بنفس النتيجة دائمًا|مجاني بالكامل بلا أي مفتاح|ابدأ صناعة فيديوك الآن" }
+      scene:    { description: "tutorial = الفيديو التعليمي (61 ث) | hook = نص مخصص", required: false, default: "tutorial" }
+      text:     { description: "النص (افصل المشاهد بـ |) — لوضع hook فقط", required: false, default: "مرحبًا بكم في عالم الموشن|حركة ناعمة بفيزياء حقيقية|عربية سليمة من اليمين لليسار|ظلال وبلور وتنعيم كامل|كاميرا بطيئة وعمق متحرك|رندر حتمي بنفس النتيجة دائمًا|مجاني بالكامل بلا أي مفتاح|ابدأ صناعة فيديوك الآن" }
       duration: { description: "المدة بالثواني", required: false, default: "40" }
       preview:  { description: "معاينة نصف الدقة", required: false, default: "false" }
 jobs:
@@ -34,10 +35,15 @@ jobs:
           TEXT: ${{ inputs.text }}
           DUR: ${{ inputs.duration }}
           PREV: ${{ inputs.preview }}
+          SCENE: ${{ inputs.scene }}
         run: |
           EXTRA=""; [ "$PREV" = "true" ] && EXTRA="--preview"
           mkdir -p out
-          python -m motion_engine --text "$TEXT" --duration "$DUR" --workers 0 --out out/video.mp4 $EXTRA | tee out/render_info.json
+          if [ "$SCENE" = "hook" ]; then
+            python -m motion_engine --text "$TEXT" --duration "$DUR" --workers 0 --out out/video.mp4 $EXTRA | tee out/render_info.json
+          else
+            python -m motion_engine --tutorial --workers 0 --out out/video.mp4 $EXTRA | tee out/render_info.json
+          fi
           ls -la out
       - name: Share copy (smaller file for phones)
         run: |

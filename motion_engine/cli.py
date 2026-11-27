@@ -3,11 +3,13 @@ import argparse, json, os, re, subprocess, tempfile, time
 from pathlib import Path
 from .core.render import render_video
 from .scenes.hook import HookScene, ASPECTS
+from .scenes.tutorial import TutorialScene
 
 
 def main(argv=None):
     p = argparse.ArgumentParser(prog="motion_engine", description="Motion Engine (M1): render Hook scenes")
-    p.add_argument("--text", required=True, help="استخدم | أو سطرًا جديدًا للفصل بين المشاهد (مشهد لكل مقطع)")
+    p.add_argument("--text", required=False, default="", help="استخدم | أو سطرًا جديدًا للفصل بين المشاهد (مشهد لكل مقطع)")
+    p.add_argument("--tutorial", action="store_true", help="فيديو تعليمي يشرح المحرك (~61 ث، يتجاهل --text/--duration)")
     p.add_argument("--out", default="out/demo.mp4")
     p.add_argument("--duration", type=float, default=4.0, help="المدة الكلية بالثواني (تُقسَّم بالتساوي على المشاهد)")
     p.add_argument("--audio", help="مدعوم لمشهد واحد فقط حاليًا")
@@ -20,6 +22,11 @@ def main(argv=None):
     p.add_argument("--preview", action="store_true", help="half resolution, no motion blur")
     a = p.parse_args(argv)
     workers = a.workers or os.cpu_count() or 1
+    if a.tutorial:
+        info = render_video(TutorialScene(a.theme), a.out, a.fps, a.preview, None, workers, a.subframes, seed=a.seed)
+        print(json.dumps(info, ensure_ascii=False, indent=2)); return
+    if not a.text:
+        p.error("--text مطلوب (أو استخدم --tutorial)")
     chunks = [c.strip() for c in re.split(r"[|\n]+", a.text) if c.strip()]
     if len(chunks) == 1:
         scene = HookScene(chunks[0], a.duration, a.theme, a.aspect)
