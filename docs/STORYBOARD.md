@@ -1,0 +1,85 @@
+# مرجع السيناريو المرئي (storyboard.json)
+
+## البنية العليا
+
+```json
+{ "meta": {...}, "audio": "voice.wav", "script": "script.txt" | ["سطر","سطر"],
+  "timing": [[0,3.2],...],            // اختياري: يتجاوز تحليل الصوت (أو ملف timing.json)
+  "captions": {"mode":"karaoke|line|off", "diacritics": false},
+  "scenes": [ ... ] }
+```
+
+`meta`: `title`, `format` (`9:16` | `16:9` | `1:1`), `theme` (`midnight`|`daylight`|`sunset` أو ملف في `themes/`), `lang` (`ar` افتراضي؛ `ar/fa/he/ur` ⇒ RTL), `dir` (تجاوز), `fps` (30), `colors` (تجاوز ألوان الثيم)، `font` (تجاوز خط الثيم)، `logo` `{src, corner: tl|tr|bl|br, size, opacity}`.
+
+الخطوط: ضع `assets/fonts/X.ttf` فيُسجَّل تلقائيًا باسم `X`؛ ثم `"meta":{"font":"'X','DejaVu Sans',sans-serif"}`.
+
+## المشهد
+
+| حقل | معنى |
+|---|---|
+| `id` | اسم فريد (يظهر في الأخطاء) |
+| `lines` | `[a]` أو `[a,b]` — أرقام الأسطر (تبدأ من 1) |
+| `kind` | قالب جاهز (قسم القوالب) |
+| `elements` | عناصر إضافية/بديلة |
+| `headline` / `headlines` / `headline:false` | عنوان قصير، أو قائمة `{text, at}`، أو إخفاؤه |
+| `accent` | لون توهج الخلفية `c1..c4` أو hex |
+| `pre` (0.35) / `overlap` (0.3) | تقدّم البداية وتداخل الانتقال |
+
+## حقول مشتركة لكل عنصر
+
+`type` · `x`,`y` (من مركز الأب؛ للمشهد: مركز المنصة 1080×1000) · `scale` · `rot` (درجات) · `opacity` · `at` (cue الدخول، الافتراضي `S`) · `delay` · `dur` · `in` · `until` (cue الخروج) · `out` · `outDur` · `loop`.
+
+- **in**: `none fade pop elastic zoom slide-up slide-down slide-left slide-right spin type draw`
+- **out**: `fade slide-up slide-down slide-left slide-right shrink none`
+- **loop**: اسم أو كائن: `float{amp,speed}` `pulse{amp,speed}` `spin{speed}` `wiggle{amp,speed}` `orbit{r,speed,phase,squash}`
+- الألوان: رموز الثيم `c1 c2 c3 c4 tx mu ink bg1 bg2 bg3 card1 card2` أو `#hex`.
+
+## العناصر
+
+| النوع | خصائص |
+|---|---|
+| `text` | `text` `size`(56) `color` `weight` `w`(عرض الالتفاف) `align` `dir` `mono` `bg` `bgAlpha` `pad` `radius` `border`؛ مع `"in":"type"` و`cps` |
+| `icon` | `name` `size`(120) `color` `bg`(`circle`\|`card`) `pad` `radius` `stroke` |
+| `shape` | `shape`(`rect`\|`circle`) `w` `h` `radius` `fill` `border` `bw` `dashed` `shadow` |
+| `glow` | `size` `color` `strength` |
+| `card` | `w` `h` `radius` `fill` `border` `children[]` |
+| `phone` | `screenBg` `children[]` — المركز = مركز الشاشة (368×768)، الحجم الأساسي 400×800 (استخدم `scale`) |
+| `orb` | `size` `color` `phase` (مساعد بعينين تومضان) |
+| `image` | `src` `frame`(`none`\|`phone`\|`browser`) `w` `h` `radius` `fit` `zoom{from,to,fx,fy}` `zoomUntil` `children[]` |
+| `highlight` | `x y w h label color radius size` (داخل `image.children`) |
+| `code` | `lines[]` `filename` `w` `h` `size` `cps` (تلوين تلقائي) |
+| `terminal` | `lines[]` (نص أو `{t,color}`) `w` `h` `size` `cps` `gap` |
+| `gauge` | `value` `color` `size` `fillDur` `live` `prefix` `suffix` |
+| `bars` | `items[{label,value,color}]` `w` `gap` `size` |
+| `counter` | `from` `to` `decimals` `prefix` `suffix` `size` `color` `countDur` |
+| `ring` | `size` `color` `value` `fillDur` (ينتهي بعلامة ✓) |
+| `line` | `from[x,y]` `to[x,y]` `color` `width` `dashed` |
+| `stamp` | `kind`(`x`\|`check`) `size` `color` `width` |
+| `arrow` | `dir`(`down\|up\|left\|right`) `color` |
+| `burst` | `count` `color` `r0` `r1` `size` |
+| `logo` | `src` أو `text` · `size` `fontSize` `color` |
+| `bubble` | `w h color side text size lines[] dotsUntil` |
+| `input` | `w h text cps size typeAt sendAt` |
+| `grid` | `cols rows size gapX gapY colors[] mergeAt taps[{i,at}]` |
+| `list` | `items[نص\|{text,icon,color,at}]` `mode`(`steps\|pipeline\|chips`) `w rowH gap size stagger` |
+
+## القوالب (`kind`)
+
+| القالب | خصائص المشهد |
+|---|---|
+| `big-text` | `icon` `text` `color` `size` `iconSize` |
+| `steps` / `pipeline` / `chips` | `items` `stagger` `y` `at` |
+| `compare` | `bad{text,icon,at}` `good{text,icon,at}` `strikeAt` |
+| `roadmap` | `items[{text,icon,color,at}]` (2–4) |
+| `orbit` | `items[أسماء أيقونات]` `radius` `speed` `center` |
+| `showcase` | `src` `frame` `w` `h` `scale` `zoom` `highlights[]` `at` |
+| `cta` | `icon` `iconSize` `typed` `inputAt` `typeAt` `sendAt` `moveAt` `result` |
+| `outro` | `logo{src\|text,size}` `title` `subtitle` |
+
+## الأيقونات
+
+`bulb gear search folder file code terminal check x mic person android chip play chat image spark layout send heart phone rocket bolt chart globe lock star clock cloud download camera wifi cart gift book shield money mail` — القائمة الحيّة في `engine/registry.json`.
+
+## الأوامر
+
+`init` · `analyze` · `plan --audio` (مسودة آلية) · `brief` · `validate` · `preview` · `render [--scale --workers --limit --out --keep-frames]` · `verify` · `all` · `registry [--check]`.

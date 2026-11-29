@@ -1,4 +1,2 @@
-numpy
-pillow
-playwright
-pyyaml
+playwright>=1.40
+pillow>=10.0

@@ -1,0 +1,3 @@
+{"name":"daylight","font":"'Noto Sans Arabic','Cairo','Tajawal','DejaVu Sans',sans-serif","mono":"'DejaVu Sans Mono','Noto Sans Mono',monospace",
+ "colors":{"bg1":"#F4F7FF","bg2":"#E3EBFF","bg3":"#D3E0FF","c1":"#1F6FEB","c2":"#12A66F","c3":"#E89A00","c4":"#E5405E","tx":"#14204D","mu":"#5B6AA6","ink":"#FFFFFF","card1":"#FFFFFF","card2":"#EAF0FF","phone1":"#2B3A7A","phone2":"#141E4D","scr1":"#F7F9FF","scr2":"#E6ECFF","orb2":"#1F4FD8","capbg":"rgba(255,255,255,.86)","dot":"#1F3A9A"},
+ "accents":["c1","c2","c3","c4"]}

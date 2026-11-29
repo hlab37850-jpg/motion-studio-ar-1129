@@ -1,59 +1,62 @@
-name: render
+name: Render video
 on:
-  push:
-    paths: ["motion_engine/**", "tests/**", ".github/workflows/**"]
   workflow_dispatch:
     inputs:
-      scene:    { description: "tutorial = الفيديو التعليمي (61 ث) | hook = نص مخصص", required: false, default: "tutorial" }
-      text:     { description: "النص (افصل المشاهد بـ |) — لوضع hook فقط", required: false, default: "مرحبًا بكم في عالم الموشن|حركة ناعمة بفيزياء حقيقية|عربية سليمة من اليمين لليسار|ظلال وبلور وتنعيم كامل|كاميرا بطيئة وعمق متحرك|رندر حتمي بنفس النتيجة دائمًا|مجاني بالكامل بلا أي مفتاح|ابدأ صناعة فيديوك الآن" }
-      duration: { description: "المدة بالثواني", required: false, default: "40" }
-      preview:  { description: "معاينة نصف الدقة", required: false, default: "false" }
+      project: {description: "مسار المشروع (projects/NAME)", required: true, default: "projects/ai-android-intro"}
+      scale: {description: "مقياس الدقة (1 = كامل، 0.5 = نصف)", required: false, default: "1"}
+  push:
+    paths: ["projects/**/storyboard.json", "projects/**/script.txt", "projects/**/assets/**", "projects/**/*.wav", "projects/**/*.mp3"]
 jobs:
-  test:
+  plan:
     runs-on: ubuntu-latest
+    outputs: {projects: "${{ steps.p.outputs.projects }}"}
     steps:
       - uses: actions/checkout@v4
-      - uses: actions/setup-python@v5
-        with: { python-version: "3.12" }
-      - run: pip install numpy pillow
-      - run: python -m unittest discover -s tests -v
-  render:
-    if: github.event_name == 'workflow_dispatch'
-    needs: test
-    runs-on: ubuntu-latest
-    timeout-minutes: 120
-    permissions:
-      contents: write          # لإنشاء Release وإرفاق الفيديو (لا يستهلك حصة artifacts)
-    steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-python@v5
-        with: { python-version: "3.12" }
-      - run: sudo apt-get update && sudo apt-get install -y ffmpeg fonts-noto-core fonts-hosny-amiri
-      - run: pip install -r requirements.txt && python -m playwright install --with-deps chromium
-      - name: Render
-        env:
-          TEXT: ${{ inputs.text }}
-          DUR: ${{ inputs.duration }}
-          PREV: ${{ inputs.preview }}
-          SCENE: ${{ inputs.scene }}
+        with: {fetch-depth: 0}
+      - id: p
         run: |
-          EXTRA=""; [ "$PREV" = "true" ] && EXTRA="--preview"
-          mkdir -p out
-          if [ "$SCENE" = "hook" ]; then
-            python -m motion_engine --text "$TEXT" --duration "$DUR" --workers 0 --out out/video.mp4 $EXTRA | tee out/render_info.json
+          if [ "${{ github.event_name }}" = "workflow_dispatch" ]; then
+            P='["${{ inputs.project }}"]'
           else
-            python -m motion_engine --tutorial --workers 0 --out out/video.mp4 $EXTRA | tee out/render_info.json
+            LIST=$(git diff --name-only "${{ github.event.before }}" "${{ github.sha }}" -- projects 2>/dev/null | awk -F/ 'NF>=3{print $1"/"$2}' | sort -u || true)
+            [ -z "$LIST" ] && LIST=$(ls -d projects/*/ | sed 's:/$::')
+            P=$(printf '%s\n' "$LIST" | python3 -c "import sys,json;print(json.dumps([l.strip() for l in sys.stdin if l.strip()]))")
           fi
-          ls -la out
-      - name: Share copy (smaller file for phones)
+          echo "projects=$P" >> "$GITHUB_OUTPUT"
+  render:
+    needs: plan
+    if: needs.plan.outputs.projects != '[]'
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        project: ${{ fromJson(needs.plan.outputs.projects) }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: {python-version: "3.12", cache: pip}
+      - name: System deps (ffmpeg + Arabic fonts)
+        run: sudo apt-get update && sudo apt-get install -y ffmpeg fonts-noto-core fonts-noto-ui-core fonts-dejavu-core
+      - name: Python deps + Chromium
         run: |
-          ffmpeg -v error -y -i out/video.mp4 -c:v libx264 -crf 21 -preset medium -pix_fmt yuv420p \
-            -colorspace bt709 -color_primaries bt709 -color_trc bt709 -color_range tv -movflags +faststart out/video_share.mp4
-          ls -la out
-      - name: Publish to GitHub Release
-        env:
-          GH_TOKEN: ${{ github.token }}
-        run: |
-          gh release create "render-${{ github.run_id }}" out/video.mp4 out/video_share.mp4 out/render_info.json \
-            --repo "$GITHUB_REPOSITORY" --title "Render ${{ github.run_id }}" \
-            --notes "video.mp4 = master (CRF16)، video_share.mp4 = نسخة أصغر للهاتف (CRF21، إعادة ترميز)"
+          pip install -r requirements.txt
+          python -m playwright install --with-deps chromium
+      - name: Validate
+        run: python -m engine.cli validate "${{ matrix.project }}"
+      - name: Preview (layout lint + contact sheet)
+        run: python -m engine.cli preview "${{ matrix.project }}" | tee "${{ matrix.project }}/build/preview.txt" || true
+      - name: Render
+        run: python -m engine.cli render "${{ matrix.project }}" --workers 4 --scale "${{ inputs.scale || '1' }}"
+      - name: Verify
+        run: python -m engine.cli verify "${{ matrix.project }}" --scale "${{ inputs.scale || '1' }}" | tee "${{ matrix.project }}/build/verify.txt"
+      - name: Upload artifacts
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: video-${{ strategy.job-index }}
+          path: |
+            ${{ matrix.project }}/build/video.mp4
+            ${{ matrix.project }}/build/preview/sheet.jpg
+            ${{ matrix.project }}/build/preview.txt
+            ${{ matrix.project }}/build/verify.txt
+          if-no-files-found: ignore

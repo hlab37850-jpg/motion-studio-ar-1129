@@ -1,0 +1,125 @@
+import argparse, json, sys, shutil
+from pathlib import Path
+from .project import Project, ProjectError, ROOT
+
+def _p(path):
+    return str(Path(path))
+
+def cmd_init(a):
+    d = Path(a.project)
+    (d / "assets").mkdir(parents=True, exist_ok=True)
+    if not (d / "script.txt").exists():
+        (d / "script.txt").write_text("اكتب هنا نص التعليق، كل جملة/فقرة قصيرة في سطر مستقل.\nيجب أن يكون بين الأسطر وقفة صمت واضحة في ملف الصوت.\n", encoding="utf-8")
+    print(f"✅ أُنشئ {d}/ — ضع voice.wav (أو mp3) داخله وعدّل script.txt ثم شغّل: python -m engine.cli plan {d} --audio voice.wav")
+
+def cmd_analyze(a):
+    p = Project(a.project)
+    t = p.timing(force=True)
+    print(f"المدة {t['duration']:.2f}ث | الطريقة: {t['method']} | الثقة: {t.get('confidence')}")
+    for i, (l, (s, e)) in enumerate(zip(p.lines, t["segments"]), 1):
+        print(f"{i:>3}  {s:7.2f} → {e:7.2f}   {l[:60]}")
+    for w in t.get("warnings", []):
+        print("⚠️ ", w)
+
+def cmd_plan(a):
+    from .plan import auto_storyboard
+    d = Path(a.project)
+    sbf = d / "storyboard.json"
+    if sbf.exists() and not a.force:
+        sys.exit("storyboard.json موجود. استخدم --force للاستبدال.")
+    lines = [l.strip() for l in (d / "script.txt").read_text(encoding="utf-8").splitlines() if l.strip()]
+    tmp = {"meta": {}, "script": "script.txt", "audio": a.audio, "scenes": []}
+    sbf.write_text(json.dumps(tmp, ensure_ascii=False), encoding="utf-8")
+    t = Project(d).timing(force=True)
+    sb = auto_storyboard(lines, t["segments"], a.audio, a.title or d.name, a.theme, a.format, a.lang)
+    sbf.write_text(json.dumps(sb, ensure_ascii=False, indent=1), encoding="utf-8")
+    print(f"✅ {sbf} ({len(sb['scenes'])} مشهدًا أوليًا). هذه مسودة آلية؛ حسّنها بالذكاء الاصطناعي عبر: python -m engine.cli brief {d}")
+
+def cmd_brief(a):
+    from .brief import brief
+    f = brief(a.project)
+    print(f"✅ {f}\nانسخ محتواه إلى أي مساعد ذكاء اصطناعي (مع صور اللقطات إن وُجدت) واطلب منه كتابة storyboard.json.")
+
+def cmd_validate(a):
+    from .validate import validate
+    err, warn, _ = validate(a.project)
+    for w in warn:
+        print("⚠️ ", w)
+    for e in err:
+        print("❌", e)
+    print("النتيجة:", "صالح ✅" if not err else f"{len(err)} خطأ ❌")
+    sys.exit(1 if err else 0)
+
+def cmd_preview(a):
+    from .preview import preview
+    r = preview(a.project, a.scale)
+    print("لقطات المعاينة:", r["dir"], "\nورقة التلخيص:", r["sheet"])
+    for i in r["issues"]:
+        print(f"⚠️  [{i['scene']}] t={i['t']}: {i['issue']} ({i['kind']})")
+    print(f"{len(r['issues'])} ملاحظة تخطيط." if r["issues"] else "لا ملاحظات تخطيط ✅")
+
+def cmd_render(a):
+    from .render import render
+    r = render(a.project, a.out, a.scale, a.workers, a.keep_frames, a.limit)
+    print(f"✅ {r['video']} — {r['frames']} إطارًا في {r['seconds']}ث")
+
+def cmd_verify(a):
+    from .verify import verify
+    ok, res = verify(a.project, a.video, a.scale)
+    for s, n, d in res:
+        print(s, n, d)
+    sys.exit(0 if ok else 1)
+
+def cmd_all(a):
+    from .validate import validate
+    from .render import render
+    from .verify import verify
+    err, warn, _ = validate(a.project)
+    for w in warn: print("⚠️ ", w)
+    if err:
+        for e in err: print("❌", e)
+        sys.exit(1)
+    r = render(a.project, None, a.scale, a.workers)
+    print(f"✅ رندر {r['frames']} إطارًا في {r['seconds']}ث")
+    ok, res = verify(a.project, None, a.scale)
+    for s, n, d in res: print(s, n, d)
+    sys.exit(0 if ok else 1)
+
+def cmd_registry(a):
+    from playwright.sync_api import sync_playwright
+    from .render import open_page
+    inp = {"storyboard": {"meta": {}, "scenes": [{"lines": [1], "elements": []}]}, "lines": ["x"], "timing": [[0, 1]], "duration": 1.0, "assets": {}, "fontCss": "", "fontFamilies": [], "theme": json.loads((ROOT / "themes/midnight.json").read_text()), "dir": "rtl", "captions": {}}
+    with sync_playwright() as pw:
+        b, pg = open_page(pw, inp)
+        reg = pg.evaluate("window.__registry()")
+        b.close()
+    f = ROOT / "engine" / "registry.json"
+    if a.check:
+        cur = json.loads(f.read_text(encoding="utf-8"))
+        sys.exit(0 if cur == reg else (print("registry.json قديم: شغّل registry بدون --check") or 1))
+    f.write_text(json.dumps(reg, ensure_ascii=False, indent=1), encoding="utf-8")
+    print("✅ حُدّث", f)
+
+def main(argv=None):
+    ap = argparse.ArgumentParser(prog="engine", description="Motion Engine")
+    sp = ap.add_subparsers(dest="cmd", required=True)
+    def add(name, fn, **kw):
+        s = sp.add_parser(name, **kw); s.set_defaults(fn=fn); return s
+    s = add("init", cmd_init); s.add_argument("project")
+    s = add("analyze", cmd_analyze); s.add_argument("project")
+    s = add("plan", cmd_plan); s.add_argument("project"); s.add_argument("--audio"); s.add_argument("--title"); s.add_argument("--theme", default="midnight"); s.add_argument("--format", default="9:16"); s.add_argument("--lang", default="ar"); s.add_argument("--force", action="store_true")
+    s = add("brief", cmd_brief); s.add_argument("project")
+    s = add("validate", cmd_validate); s.add_argument("project")
+    s = add("preview", cmd_preview); s.add_argument("project"); s.add_argument("--scale", type=float, default=0.5)
+    s = add("render", cmd_render); s.add_argument("project"); s.add_argument("--out"); s.add_argument("--scale", type=float, default=1.0); s.add_argument("--workers", type=int, default=1); s.add_argument("--keep-frames", action="store_true"); s.add_argument("--limit", type=float, help="ثوانٍ فقط (اختبار)")
+    s = add("verify", cmd_verify); s.add_argument("project"); s.add_argument("--video"); s.add_argument("--scale", type=float, default=1.0)
+    s = add("all", cmd_all); s.add_argument("project"); s.add_argument("--scale", type=float, default=1.0); s.add_argument("--workers", type=int, default=1)
+    s = add("registry", cmd_registry); s.add_argument("--check", action="store_true")
+    a = ap.parse_args(argv)
+    try:
+        a.fn(a)
+    except ProjectError as e:
+        print("❌", e); sys.exit(2)
+
+if __name__ == "__main__":
+    main()

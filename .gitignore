@@ -1,7 +1,5 @@
 __pycache__/
 *.pyc
+projects/*/build/
+projects/*/out/
 out/
-build/
-.venv/
-*.mp4
-!examples/*.mp4

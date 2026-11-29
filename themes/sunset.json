@@ -1,0 +1,3 @@
+{"name":"sunset","font":"'Noto Sans Arabic','Cairo','Tajawal','DejaVu Sans',sans-serif","mono":"'DejaVu Sans Mono','Noto Sans Mono',monospace",
+ "colors":{"bg1":"#2A0F2E","bg2":"#4A1A47","bg3":"#7A2A4A","c1":"#FF9F5A","c2":"#7BE0B0","c3":"#FFD36B","c4":"#FF5C8A","tx":"#FFF4EC","mu":"#D9A9C0","ink":"#2A0F2E","card1":"#6A2B5E","card2":"#431A45","phone1":"#8A3A6A","phone2":"#3E1740","scr1":"#1F0B24","scr2":"#3A1640","orb2":"#E0507A","capbg":"rgba(30,8,32,.72)","dot":"#FFFFFF"},
+ "accents":["c1","c2","c3","c4"]}

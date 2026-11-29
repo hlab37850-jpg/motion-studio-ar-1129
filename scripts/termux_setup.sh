@@ -1,9 +1,8 @@
 #!/data/data/com.termux/files/usr/bin/bash
-# تجهيز Termux: أدوات Git/GitHub + Python + ffmpeg (للتخطيط والتحقق والمعاينة المبسّطة).
-# ملاحظة: الرندر الكامل (Chromium/Playwright) يُشغَّل على GitHub Actions، لا على Termux.
+# تجهيز Termux: تحليل/تحقق محليًا، والرندر على GitHub Actions (Chromium غير متاح هنا).
 set -e
-pkg update -y && pkg upgrade -y
-pkg install -y git gh python python-numpy ffmpeg unzip
-pkg install -y python-pillow || pip install pillow
-pip install pyyaml
-echo "تم. تحقق: " && python --version && ffmpeg -version | head -1 && gh auth status
+pkg update -y
+pkg install -y python ffmpeg git gh
+pip install pillow
+echo "تم. شغّل: python -m engine.cli analyze projects/NAME | validate | brief"
+echo "للرندر: scripts/remote_render.sh projects/NAME   (يتطلب: gh auth login)"

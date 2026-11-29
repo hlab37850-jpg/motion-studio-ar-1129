@@ -1,35 +1,77 @@
-# Motion Engine
+# Motion Engine — محرك موشن جرافيك عربي (RTL) مجاني
 
-محرك موشن جرافيك مجاني يرندر فيديو عمودي 1080×1920 / 30fps من نص عربي (RTL). **الحالة الحالية: M1 فقط** (نواة Timeline + رندر حتمي + مشهد Hook واحد). المراحل M2–M7 غير منفّذة بعد.
+يحوّل **تعليقًا صوتيًا + نص + لقطات + شعار** إلى فيديو موشن جرافيك احترافي (حركة، ترجمة متزامنة، انتقالات، تصاميم) عبر **سيناريو مرئي JSON** يكتبه أي ذكاء اصطناعي بإرشاد `DIRECTOR.md`، ثم يُرندر على **GitHub Actions مجانًا**. بلا أي خدمة سحابية مدفوعة.
 
-## ماذا يعمل الآن
-- Timeline: easings، فيزياء spring حقيقية، keyframes، stagger/sequence.
-- رندر Chromium حتمي مع motion blur (4 إطارات فرعية، shutter 180°)، grain/dither بـ seed، ترميز x264 (CRF16, yuv420p, bt709).
-- رندر متوازٍ بتقسيم الإطارات إلى chunks ثم دمجها.
-- مشهد Hook: بطاقة زجاجية، كلمات بـ spring، خلفية parallax، كاميرا بطيئة.
-- 8 اختبارات وحدة (منها فحص تباين AAA ≥ 7:1 للنص على البطاقة).
-
-## ما لم يُنفَّذ بعد (صراحةً)
-Bloom بمرحلتين، Chromatic Aberration، الصوت وduck وLUFS، whisper والمزامنة وKaraoke، الثيمات السبع الأخرى، المكتبة والقوالب والانتقالات، Planner، verify.py الكامل، الاختبارات الذهبية.
-
-## على Termux (تحكّم وتجهيز) — الرندر الكامل على GitHub
-Playwright/Chromium غير مدعومين رسميًا على Termux، لذلك: Termux للتحرير والرفع وتشغيل الرندر عن بُعد، وActions للرندر.
-```bash
-termux-setup-storage
-cp ~/storage/downloads/motion-engine.zip ~ && cd ~ && unzip motion-engine.zip && cd motion-engine
-bash scripts/termux_setup.sh
-bash scripts/publish_termux.sh motion-engine --private     # أو --public
-bash scripts/remote_render.sh "مرحبًا بكم في عالم الموشن" 6   # يرندر على Actions وينزّل الفيديو إلى out/
+```
+voice.wav + script.txt + assets/  ──►  [الذكاء الاصطناعي + DIRECTOR.md]  ──►  storyboard.json
+                                                                                     │
+        validate ─► preview (لقطات + فحص التخطيط) ─► render (Chromium+FFmpeg) ─► verify ─► video.mp4
 ```
 
-## على جهاز قوي (Linux/Mac/WSL)
-```bash
-pip install -r requirements.txt && python -m playwright install --with-deps chromium
-python -m unittest discover -s tests -v
-python -m motion_engine --text "مرحبًا بكم في عالم الموشن" --duration 6 --workers 0 --out out/demo.mp4
-python -m motion_engine --text "..." --preview --out out/preview.mp4   # نصف الدقة، أسرع
-```
-خيارات: `--aspect 16:9|1:1`، `--audio file.wav` (يتبع طول الصوت)، `--subframes N`، `--seed`.
+## لماذا هذا التصميم؟
+- **المحرك يملك الجودة، والذكاء الاصطناعي يملك الفكرة.** الحركة والترجمة والخطوط والـRTL والخلفية والثيمات كلها في مكتبة ثابتة (`runtime/`)؛ الذكاء يختار ويرتّب فقط. نتيجة أكثر ثباتًا من كتابة كود جديد لكل فيديو.
+- **حلقة تصحيح ذاتي:** `validate` يعطي أخطاء مفهومة بالعربية، و`preview` يعطي لقطات وملاحظات تخطيط (خروج من الإطار، تداخل مع العنوان/الترجمة)، فيستطيع الذكاء أن يرى ويُصلح قبل الرندر.
+- **حتمي:** كل إطار دالة في الزمن `f(t)` — نفس المدخلات تعطي نفس الفيديو.
+- **توقيت من الصوت نفسه** (فترات الصمت بين الأسطر) لا يدويًا.
 
-## الخطوط
-ضع Cairo/Tajawal/IBM Plex Sans Arabic (OFL) في `fonts/` وحدّث LICENSES.md.
+## البدء السريع
+
+### الطريقة 1 — على GitHub (مُوصى بها)
+```bash
+gh repo create motion-engine --public --source=. --push     # أو ادفع المجلد لمستودعك
+mkdir -p projects/my-video/assets
+# ضع voice.wav و script.txt (سطر لكل جملة) و(اختياري) assets/
+python -m engine.cli analyze projects/my-video              # للتأكد من التوقيت محليًا
+python -m engine.cli brief   projects/my-video              # يولّد build/BRIEF.md → الصقه في أي مساعد ذكاء اصطناعي
+# احفظ ما يكتبه المساعد كـ projects/my-video/storyboard.json ثم:
+git add -A && git commit -m "video" && git push
+```
+Actions ← **Render video** ← يشغَّل تلقائيًا عند الدفع (أو يدويًا مع اختيار المشروع). تنزّل `video.mp4` من **Artifacts**؛ كما يرفع `preview/sheet.jpg` وتقرير التحقق ليراها الذكاء الاصطناعي ويصلح.
+
+### الطريقة 2 — محليًا (Linux/macOS/Windows مع Python 3.10+ وFFmpeg)
+```bash
+pip install -r requirements.txt && python -m playwright install chromium
+python -m engine.cli all projects/ai-android-intro --workers 4
+```
+
+### Termux (أندرويد)
+`scripts/termux_setup.sh` يثبّت Python وFFmpeg وgit وgh. **Playwright/Chromium لا يعملان على Termux**، لذا على الهاتف: `analyze` و`brief` و`validate` محليًا، ثم الرندر على GitHub بـ `scripts/remote_render.sh projects/my-video` (يدفع ويشغّل Action وينزّل النتيجة). *هذا المسار لم يُختبر على جهاز حقيقي.*
+
+## الأوامر
+| أمر | عمله |
+|---|---|
+| `init NAME` | هيكل مشروع جديد |
+| `analyze P` | توقيت كل سطر من الصوت + درجة الثقة |
+| `plan P --audio voice.wav` | مسودة آلية (أيقونة لكل جملة) تضمن أن المشروع يُرندر |
+| `brief P` | ملف مهمة كامل للصقه في أي مساعد (يتضمن الدليل والتوقيت والأصول) |
+| `validate P` | فحص بنيوي بالعربية (أسطر غير مغطاة، cue/أيقونة/ملف خاطئ…) |
+| `preview P` | لقطات لكل مشهد + `sheet.jpg` + فحص التخطيط |
+| `render P` | رندر كامل (`--scale 0.5` للمعاينة، `--workers N` للتوازي) |
+| `verify P` | مدة=الصوت، الأبعاد، الإطارات، وجود الصوت، لقطات غير فارغة |
+| `all P` | validate ← render ← verify |
+
+## البنية
+```
+DIRECTOR.md          دليل التوجيه للذكاء الاصطناعي (القلب)
+docs/STORYBOARD.md   مرجع العناصر والقوالب والـcues
+runtime/             مشغّل المشاهد (HTML/JS): عناصر، قوالب، خلفية، ترجمة، فحص التخطيط
+engine/              Python: تحليل الصوت، التحقق، المعاينة، الرندر، التحقق من الناتج
+themes/              midnight · daylight · sunset
+projects/            أمثلة ومشاريعك
+.github/workflows/   render.yml (رندر) · ci.yml (اختبارات)
+tests/               اختبارات آلية
+```
+
+## ما يدعمه الآن
+- صيغ: 9:16 · 16:9 · 1:1 — ثيمات: 3 (+ ألوان/خط مخصص) — 24 عنصرًا و10 قوالب و38 أيقونة.
+- ترجمة كلمة بكلمة (تقريبية)، عنوان لكل فكرة، خلفية متحركة بلون يتبع المشهد.
+- صور المستخدم داخل إطار جوال/متصفح مع تكبير تدريجي وتمييز مناطق، وشعار كعلامة مائية ومشهد ختامي.
+
+## حدود معروفة (بصدق)
+- **توقيت الكلمات تقريبي** (موزّع حسب الطول)، أما حدود الأسطر فمن الصوت. لا توجد محاذاة صوتية دقيقة بعد (مرشّح لاحق: Whisper/Vosk محلي).
+- يفترض أن بين الأسطر **وقفة صمت واضحة**؛ إن لم توجد يعيد `analyze` تقديرًا منخفض الثقة ويطلب `timing.json` يدويًا.
+- الخط الافتراضي: Noto Sans Arabic إن توفر (يثبّته Action)، وإلا DejaVu Sans (أقل جمالًا). يمكنك وضع Cairo/Tajawal (OFL) في `assets/fonts/`.
+- في 16:9 و1:1 تُعرض المنصة المركزية بحجم أصغر (تصاميم الجوال أولًا).
+- لم تُجرَّب الـworkflows على خوادم GitHub الفعلية ضمن هذا التطوير؛ جُرّب المحرك والاختبارات محليًا فقط.
+
+الرخصة: MIT — انظر `LICENSE` و`LICENSES.md` للمكونات المستخدمة.
