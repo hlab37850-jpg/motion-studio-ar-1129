@@ -125,7 +125,7 @@ def validate(project):
         err.append(f"أسطر غير مغطاة بأي مشهد: {missing} — كل سطر من التعليق يجب أن يقع داخل مشهد.")
     if scenes and isinstance(scenes[0].get("lines"), list) and scenes[0]["lines"][0] != 1:
         err.append("أول مشهد يجب أن يبدأ من السطر 1 (وإلا يبقى بداية الفيديو فارغًا).")
-    if p.audio is None:
+    if p.audio is None and not p.audio_pending:
         warn.append("لا يوجد audio: سيُستخدم توقيت تقديري من طول النص.")
     else:
         t = p.timing()

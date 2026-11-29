@@ -8,6 +8,7 @@
 | Chromium | الرسم | BSD-3 وتراخيص مكوناته |
 | FFmpeg | الترميز وتحليل الصوت | LGPL/GPL حسب البناء (أداة تُستدعى ولا تُوزَّع هنا) |
 | Pillow | قراءة الصور وورقة المعاينة | HPND |
+| Supertonic (SDK + أوزان Supertonic 3، اختياري للصوت التلقائي) | توليد الصوت محليًا | الأوزان: BigScience OpenRAIL-M (قيود استخدام؛ اقرأها) · الشركة المطوّرة أعلنت تصفيتها وأرشفة المستودع الرسمي، فاحتفظ بنسخة من الأوزان إن اعتمدت عليها |
 | Noto Sans Arabic / Noto Sans Mono (تثبّتها Action عبر apt) | الخط | SIL OFL 1.1 |
 | DejaVu Sans / Mono (احتياطي) | الخط | رخصة Bitstream Vera الحرة |
 

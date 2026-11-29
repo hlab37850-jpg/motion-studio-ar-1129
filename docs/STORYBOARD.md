@@ -11,6 +11,12 @@
 
 `meta`: `title`, `format` (`9:16` | `16:9` | `1:1`), `theme` (`midnight`|`daylight`|`sunset` أو ملف في `themes/`), `lang` (`ar` افتراضي؛ `ar/fa/he/ur` ⇒ RTL), `dir` (تجاوز), `fps` (30), `colors` (تجاوز ألوان الثيم)، `font` (تجاوز خط الثيم)، `logo` `{src, corner: tl|tr|bl|br, size, opacity}`.
 
+`meta.tts` — توليد الصوت تلقائيًا بنموذج **Supertonic 3** (محلي، يدعم العربية `ar`):
+```json
+"tts": {"engine":"supertonic","voice":"M5","speed":1.0,"steps":8,"gap":1.0,"lead":0.4,"tail":0.8,"diacritics":"keep","ellipsis":"comma"}
+```
+`voice`: `M1..M5` (رجال) · `F1..F5` (نساء) · `speed` 0.7–2.0 · `steps` 5–12 (الجودة) · `gap` وقفة بين الأسطر (ث) · `diacritics`: `keep|strip` (إرسال التشكيل للنموذج أو حذفه) · `ellipsis`: `comma` يحوّل «...» إلى «،» · `regenerate:true` يعيد التوليد ولو وُجد الصوت. كل سطر يُولَّد وحده فيكون التوقيت **دقيقًا** (يُكتب في `timing.json`). الأمر: `python -m engine.cli tts projects/NAME [--voice F5]`. عند وجود `meta.tts` وغياب ملف الصوت يولّده Action تلقائيًا.
+
 الخطوط: ضع `assets/fonts/X.ttf` فيُسجَّل تلقائيًا باسم `X`؛ ثم `"meta":{"font":"'X','DejaVu Sans',sans-serif"}`.
 
 ## المشهد

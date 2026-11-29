@@ -2,7 +2,7 @@ name: Render video
 on:
   workflow_dispatch:
     inputs:
-      project: {description: "مسار المشروع (projects/NAME)", required: true, default: "projects/ai-android-intro"}
+      project: {description: "مسار المشروع (projects/NAME)", required: true, default: "projects/prompt-video"}
       scale: {description: "مقياس الدقة (1 = كامل، 0.5 = نصف)", required: false, default: "1"}
   push:
     paths: ["projects/**/storyboard.json", "projects/**/script.txt", "projects/**/assets/**", "projects/**/*.wav", "projects/**/*.mp3"]
@@ -43,6 +43,17 @@ jobs:
         run: |
           pip install -r requirements.txt
           python -m playwright install --with-deps chromium
+      - name: Cache Supertonic model
+        uses: actions/cache@v4
+        with:
+          path: ~/.cache/supertonic3
+          key: supertonic3-v1
+      - name: Generate voice with Supertonic (only if meta.tts is set and the audio file is missing)
+        run: |
+          if python -m engine.cli tts-needed "${{ matrix.project }}"; then
+            pip install supertonic
+            python -m engine.cli tts "${{ matrix.project }}"
+          fi
       - name: Validate
         run: python -m engine.cli validate "${{ matrix.project }}"
       - name: Preview (layout lint + contact sheet)
@@ -59,7 +70,7 @@ jobs:
           P="${{ matrix.project }}"
           TAG="video-$(basename "$P")-${{ github.run_number }}"
           FILES=""
-          for f in "$P/build/video.mp4" "$P/build/preview/sheet.jpg" "$P/build/preview.txt" "$P/build/verify.txt"; do
+          for f in "$P/build/video.mp4" "$P/voice.wav" "$P/timing.json" "$P/build/preview/sheet.jpg" "$P/build/preview.txt" "$P/build/verify.txt"; do
             [ -f "$f" ] && FILES="$FILES $f"
           done
           [ -n "$FILES" ] && gh release create "$TAG" $FILES --title "$TAG" --notes "render of $P (run ${{ github.run_id }})"

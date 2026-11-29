@@ -71,6 +71,9 @@ def cmd_verify(a):
     sys.exit(0 if ok else 1)
 
 def cmd_all(a):
+    from .tts import needed, synthesize_project
+    if needed(Project(a.project, need_audio=False)):
+        r = synthesize_project(a.project); print(f"✅ توليد الصوت ({r['voice']}): {r['duration']:.1f}ث")
     from .validate import validate
     from .render import render
     from .verify import verify
@@ -84,6 +87,15 @@ def cmd_all(a):
     ok, res = verify(a.project, None, a.scale)
     for s, n, d in res: print(s, n, d)
     sys.exit(0 if ok else 1)
+
+def cmd_tts(a):
+    from .tts import synthesize_project
+    r = synthesize_project(a.project, {"voice": a.voice, "speed": a.speed, "steps": a.steps, "gap": a.gap, "diacritics": a.diacritics, "lang": a.lang})
+    print(f"✅ {r['audio']} — {r['duration']:.2f}ث — الصوت {r['voice']} — التوقيت دقيق (timing.json)")
+
+def cmd_tts_needed(a):
+    from .tts import needed
+    sys.exit(0 if needed(Project(a.project, need_audio=False)) else 1)
 
 def cmd_registry(a):
     from playwright.sync_api import sync_playwright
@@ -114,6 +126,8 @@ def main(argv=None):
     s = add("render", cmd_render); s.add_argument("project"); s.add_argument("--out"); s.add_argument("--scale", type=float, default=1.0); s.add_argument("--workers", type=int, default=1); s.add_argument("--keep-frames", action="store_true"); s.add_argument("--limit", type=float, help="ثوانٍ فقط (اختبار)")
     s = add("verify", cmd_verify); s.add_argument("project"); s.add_argument("--video"); s.add_argument("--scale", type=float, default=1.0)
     s = add("all", cmd_all); s.add_argument("project"); s.add_argument("--scale", type=float, default=1.0); s.add_argument("--workers", type=int, default=1)
+    s = add("tts", cmd_tts); s.add_argument("project"); s.add_argument("--voice", help="M1..M5 أو F1..F5"); s.add_argument("--speed", type=float); s.add_argument("--steps", type=int); s.add_argument("--gap", type=float, help="وقفة بين الأسطر بالثواني"); s.add_argument("--diacritics", choices=["keep", "strip"]); s.add_argument("--lang")
+    s = add("tts-needed", cmd_tts_needed); s.add_argument("project")
     s = add("registry", cmd_registry); s.add_argument("--check", action="store_true")
     a = ap.parse_args(argv)
     try:

@@ -37,10 +37,18 @@ python -m engine.cli all projects/ai-android-intro --workers 4
 ### Termux (أندرويد)
 `scripts/termux_setup.sh` يثبّت Python وFFmpeg وgit وgh. **Playwright/Chromium لا يعملان على Termux**، لذا على الهاتف: `analyze` و`brief` و`validate` محليًا، ثم الرندر على GitHub بـ `scripts/remote_render.sh projects/my-video` (يدفع ويشغّل Action وينزّل النتيجة). *هذا المسار لم يُختبر على جهاز حقيقي.*
 
+## الصوت التلقائي (Supertonic)
+لا تحتاج تسجيل صوت: أضف في `storyboard.json` داخل `meta`:
+```json
+"tts": {"voice": "M5"}
+```
+وادفع المشروع بدون `voice.wav`؛ يولّد Action الصوت (نموذج Supertonic 3 المحلي، العربية مدعومة) ثم يرندر الفيديو، والتوقيت **دقيق** لأن كل سطر يُولَّد منفردًا. الأصوات: `M1..M5` و`F1..F5`. محليًا: `pip install supertonic && python -m engine.cli tts projects/NAME --voice F5`. **جودة النطق العربي (وهل يفيد التشكيل: `--diacritics keep|strip`) تُسمَع ولا تُفترض: استمع لـ `voice.wav` قبل النشر.** لم يُختبر التوليد بالنموذج الحقيقي ضمن هذا التطوير (اختُبر خط الأنابيب ببديل وهمي).
+
 ## الأوامر
 | أمر | عمله |
 |---|---|
 | `init NAME` | هيكل مشروع جديد |
+| `tts P [--voice F5]` | يولّد voice.wav بـ Supertonic + timing.json دقيق |
 | `analyze P` | توقيت كل سطر من الصوت + درجة الثقة |
 | `plan P --audio voice.wav` | مسودة آلية (أيقونة لكل جملة) تضمن أن المشروع يُرندر |
 | `brief P` | ملف مهمة كامل للصقه في أي مساعد (يتضمن الدليل والتوقيت والأصول) |

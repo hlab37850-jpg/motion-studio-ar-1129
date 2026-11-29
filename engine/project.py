@@ -61,7 +61,7 @@ def load_theme(sb):
     return th
 
 class Project:
-    def __init__(self, path):
+    def __init__(self, path, need_audio=True):
         self.dir = Path(path).resolve()
         if not (self.dir / "storyboard.json").exists():
             raise ProjectError(f"لا يوجد storyboard.json في {self.dir}")
@@ -69,10 +69,16 @@ class Project:
         self.meta = self.sb.setdefault("meta", {})
         self.lines = script_lines(self.dir, self.sb)
         self.build = self.dir / "build"
-        a = self.sb.get("audio")
+        a = self.sb.get("audio") or ("voice.wav" if self.meta.get("tts") else None)
         self.audio = (self.dir / a) if a else None
+        self.audio_name = a
+        self.tts_cfg = self.meta.get("tts")
+        self.audio_pending = False
         if self.audio and not self.audio.exists():
-            raise ProjectError(f"ملف الصوت غير موجود: {self.audio}")
+            if self.tts_cfg or not need_audio:
+                self.audio, self.audio_pending = None, True   # سيُولَّد بأمر tts
+            else:
+                raise ProjectError(f"ملف الصوت غير موجود: {self.audio}")
         self.format = self.meta.get("format", "9:16")
         self.fps = int(self.meta.get("fps", 30))
 
@@ -81,9 +87,9 @@ class Project:
         if isinstance(self.sb.get("timing"), list):
             return {"segments": self.sb["timing"], "duration": self.sb["timing"][-1][1] + 0.5, "method": "storyboard", "warnings": []}
         tf = self.dir / "timing.json"
-        if tf.exists():
+        if tf.exists() and (self.audio is None or "audio_size" not in read_json(tf) or read_json(tf)["audio_size"] == self.audio.stat().st_size):
             d = read_json(tf)
-            return {"segments": d["segments"] if isinstance(d, dict) else d, "duration": (d.get("duration") if isinstance(d, dict) else None) or (self.audio and A.probe_duration(self.audio)) or 0, "method": "timing.json", "warnings": []}
+            return {"segments": d["segments"] if isinstance(d, dict) else d, "duration": (d.get("duration") if isinstance(d, dict) else None) or (self.audio and A.probe_duration(self.audio)) or 0, "method": (d.get("method") if isinstance(d, dict) else None) or "timing.json", "warnings": []}
         self.build.mkdir(exist_ok=True)
         cache = self.build / "timing.json"
         key = hashlib.md5((str(self.audio.stat().st_mtime_ns if self.audio else 0) + str(self.audio.stat().st_size if self.audio else 0) + "|".join(self.lines)).encode()).hexdigest() if self.audio else "noaudio"
@@ -92,6 +98,8 @@ class Project:
             if d.get("key") == key:
                 return d
         d = A.analyze(self.audio, self.lines) if self.audio else A.synthesize(self.lines)
+        if self.audio_pending:
+            d["warnings"] = ["الصوت سيُولَّد بـ Supertonic (أمر tts): التوقيت الحالي تقديري، ويصبح دقيقًا بعد التوليد."]
         d["key"] = key
         cache.write_text(json.dumps(d, ensure_ascii=False, indent=1), encoding="utf-8")
         return d
