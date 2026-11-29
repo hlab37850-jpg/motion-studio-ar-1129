@@ -1,0 +1,350 @@
+{
+  "meta": {
+    "title": "كيف تُصنع فيديوهات الموشن جرافيك؟",
+    "format": "9:16",
+    "theme": "midnight",
+    "lang": "ar",
+    "fps": 30,
+    "tts": {
+      "engine": "supertonic",
+      "voice": "M5",
+      "speed": 0.96,
+      "steps": 10,
+      "gap": 0.55,
+      "lead": 0.45,
+      "tail": 1,
+      "diacritics": "keep",
+      "ellipsis": "comma"
+    }
+  },
+  "audio": "voice.wav",
+  "script": "script.txt",
+  "captions": {
+    "mode": "karaoke",
+    "diacritics": true
+  },
+  "scenes": [
+    {
+      "id": "hook",
+      "lines": [
+        1,
+        3
+      ],
+      "accent": "c3",
+      "headlines": [
+        {
+          "text": "كيف تولد الفكرة؟",
+          "at": "L1-0.25"
+        },
+        {
+          "text": "كل ثانية لها وظيفة",
+          "at": "L3-0.2"
+        }
+      ],
+      "elements": [
+        {
+          "type": "orb",
+          "size": 170,
+          "x": 0,
+          "y": 90,
+          "at": "L1-0.2",
+          "in": "elastic"
+        },
+        {
+          "type": "icon",
+          "name": "spark",
+          "size": 82,
+          "color": "c3",
+          "x": 0,
+          "y": 90,
+          "at": "L1+0.5",
+          "in": "pop"
+        },
+        {
+          "type": "ring",
+          "size": 300,
+          "color": "c1",
+          "value": 0.82,
+          "fillDur": 1.2,
+          "at": "L2-0.2"
+        },
+        {
+          "type": "text",
+          "text": "فكرة ← رسالة ← أثر",
+          "size": 38,
+          "color": "tx",
+          "y": 340,
+          "at": "L3-0.2",
+          "in": "slide-up"
+        }
+      ]
+    },
+    {
+      "id": "planning",
+      "lines": [
+        4,
+        6
+      ],
+      "accent": "c1",
+      "headline": "من النص إلى المشهد",
+      "kind": "pipeline",
+      "items": [
+        {
+          "text": "تحديد الهدف",
+          "icon": "search",
+          "at": "L4-0.2"
+        },
+        {
+          "text": "كتابة النص",
+          "icon": "file",
+          "at": "L5-0.2"
+        },
+        {
+          "text": "رسم السيناريو",
+          "icon": "layout",
+          "at": "L6-0.2"
+        }
+      ]
+    },
+    {
+      "id": "visual-language",
+      "lines": [
+        7,
+        9
+      ],
+      "accent": "c2",
+      "headlines": [
+        {
+          "text": "كل عنصر يشرح",
+          "at": "L7-0.2"
+        },
+        {
+          "text": "لا ازدحام بصري",
+          "at": "L9-0.2"
+        }
+      ],
+      "elements": [
+        {
+          "type": "card",
+          "w": 610,
+          "h": 430,
+          "radius": 42,
+          "x": 0,
+          "y": 50,
+          "fill": "card1",
+          "at": "L7-0.2",
+          "in": "zoom",
+          "children": [
+            {
+              "type": "text",
+              "text": "عنوان واضح",
+              "size": 42,
+              "color": "c3",
+              "y": -115,
+              "in": "pop"
+            },
+            {
+              "type": "icon",
+              "name": "bulb",
+              "size": 95,
+              "color": "c3",
+              "x": 0,
+              "y": 25,
+              "at": "L8-0.2",
+              "in": "elastic"
+            },
+            {
+              "type": "text",
+              "text": "أيقونة + معنى",
+              "size": 34,
+              "color": "tx",
+              "y": 150,
+              "at": "L9-0.2",
+              "in": "slide-up"
+            }
+          ]
+        },
+        {
+          "type": "arrow",
+          "dir": "down",
+          "color": "c2",
+          "y": 330,
+          "at": "L9+0.2",
+          "in": "fade"
+        }
+      ]
+    },
+    {
+      "id": "motion",
+      "lines": [
+        10,
+        12
+      ],
+      "accent": "c3",
+      "headline": "الحركة تصنع الإيقاع",
+      "elements": [
+        {
+          "type": "list",
+          "mode": "steps",
+          "w": 500,
+          "rowH": 105,
+          "gap": 24,
+          "size": 34,
+          "y": 60,
+          "at": "L10-0.2",
+          "stagger": 0.45,
+          "items": [
+            {
+              "text": "بناء الإطار",
+              "icon": "image",
+              "color": "c1",
+              "at": "L10-0.2"
+            },
+            {
+              "text": "توقيت الحركة",
+              "icon": "clock",
+              "color": "c3",
+              "at": "L11-0.2"
+            },
+            {
+              "text": "ضبط العربية",
+              "icon": "check",
+              "color": "c2",
+              "at": "L12-0.2"
+            }
+          ]
+        },
+        {
+          "type": "icon",
+          "name": "gear",
+          "size": 88,
+          "color": "c3",
+          "x": 0,
+          "y": -330,
+          "at": "L10-0.1",
+          "in": "pop",
+          "loop": {
+            "name": "spin",
+            "speed": 35
+          }
+        }
+      ]
+    },
+    {
+      "id": "sound-and-quality",
+      "lines": [
+        13,
+        15
+      ],
+      "accent": "c1",
+      "headlines": [
+        {
+          "text": "الصوت والصورة معاً",
+          "at": "L13-0.2"
+        },
+        {
+          "text": "ترجمة واضحة",
+          "at": "L14-0.2"
+        },
+        {
+          "text": "فحص قبل التصدير",
+          "at": "L15-0.2"
+        }
+      ],
+      "elements": [
+        {
+          "type": "icon",
+          "name": "mic",
+          "size": 90,
+          "bg": "circle",
+          "color": "c1",
+          "x": 230,
+          "y": -70,
+          "at": "L13-0.2",
+          "in": "pop"
+        },
+        {
+          "type": "icon",
+          "name": "chat",
+          "size": 90,
+          "bg": "circle",
+          "color": "c2",
+          "x": -230,
+          "y": -70,
+          "at": "L14-0.2",
+          "in": "pop"
+        },
+        {
+          "type": "icon",
+          "name": "check",
+          "size": 110,
+          "bg": "circle",
+          "color": "c2",
+          "x": 0,
+          "y": 190,
+          "at": "L15-0.2",
+          "in": "elastic"
+        },
+        {
+          "type": "line",
+          "from": [
+            170,
+            -70
+          ],
+          "to": [
+            -170,
+            -70
+          ],
+          "color": "c3",
+          "width": 5,
+          "at": "L14"
+        }
+      ]
+    },
+    {
+      "id": "quality-gate",
+      "lines": [
+        16,
+        18
+      ],
+      "accent": "c2",
+      "headline": "المراجعة تصنع الفرق",
+      "kind": "roadmap",
+      "items": [
+        {
+          "text": "فحص الأبعاد والصوت",
+          "icon": "search",
+          "color": "c1",
+          "at": "L16-0.2"
+        },
+        {
+          "text": "إصلاح الملاحظات",
+          "icon": "gear",
+          "color": "c3",
+          "at": "L17-0.2"
+        },
+        {
+          "text": "اعتماد النسخة",
+          "icon": "check",
+          "color": "c2",
+          "at": "L18-0.2"
+        }
+      ]
+    },
+    {
+      "id": "outro",
+      "lines": [
+        19,
+        21
+      ],
+      "accent": "c3",
+      "kind": "outro",
+      "logo": {
+        "text": "موشن جرافيك",
+        "size": 76
+      },
+      "title": "فكرة واضحة",
+      "subtitle": "حركة لها معنى… وأثر يبقى"
+    }
+  ]
+}
