@@ -8,7 +8,7 @@
     "tts": {
       "engine": "supertonic",
       "voice": "M5",
-      "speed": 0.96,
+      "speed": 1,
       "steps": 10,
       "gap": 0.55,
       "lead": 0.45,
@@ -335,7 +335,7 @@
       "id": "outro",
       "lines": [
         19,
-        21
+        22
       ],
       "accent": "c3",
       "kind": "outro",
