@@ -97,7 +97,7 @@ jobs:
         uses: actions/cache@v4
         with:
           path: ${{ matrix.project }}/assets/audio
-          key: audio-assets-${{ hashFiles(format('{0}/storyboard.json', matrix.project), format('{0}/script.txt', matrix.project), format('{0}/voice.wav', matrix.project)) }}
+          key: audio-assets-steady-v2-${{ hashFiles(format('{0}/storyboard.json', matrix.project), format('{0}/script.txt', matrix.project), format('{0}/voice.wav', matrix.project), 'engine/sound_design.py', 'engine/audio_mix.py') }}
       - name: Cache faster-whisper small model
         if: ${{ hashFiles(format('{0}/storyboard.json', matrix.project)) != '' }}
         uses: actions/cache@v4
