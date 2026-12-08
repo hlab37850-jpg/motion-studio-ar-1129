@@ -61,6 +61,7 @@ class TempoTests(unittest.TestCase):
             (root / "storyboard.json").write_text(json.dumps(storyboard), encoding="utf-8")
             restored = adjust_project_audio(root)
             self.assertTrue(restored["restored"])
+            self.assertEqual(restored["before"], restored["after"])
             self.assertEqual(json.loads(timing_path.read_text(encoding="utf-8"))["segments"], original_segments)
 
 if __name__ == "__main__":
