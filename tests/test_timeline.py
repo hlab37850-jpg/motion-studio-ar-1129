@@ -17,6 +17,8 @@ class TimelineTests(unittest.TestCase):
             word_intervals(["hello world"], [[1.0, 3.0]], [[[1.0, 2.0]]])
         with self.assertRaises(ValueError):
             word_intervals(["hello world"], [[1.0, 3.0]], [[[1.0, 2.5], [2.2, 3.0]]])
+        with self.assertRaises(ValueError):
+            word_intervals(["hello world"], [[1.0, 3.0]], [[[1.0, None], [2.2, 3.0]]])
 
     def test_line_cues_and_offsets(self):
         lines = ["first line", "second line"]

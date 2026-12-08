@@ -22,7 +22,10 @@ def word_intervals(lines, segments, explicit=None):
         raise ValueError("word_timing.json: عدد صفوف الكلمات لا يطابق عدد الأسطر")
     result = []
     for i, (line, segment) in enumerate(zip(lines, segments)):
-        start, end = map(float, segment)
+        try:
+            start, end = map(float, segment)
+        except (TypeError, ValueError):
+            raise ValueError(f"توقيت السطر {i + 1} يجب أن يكون [start,end] رقميًا")
         if not (math.isfinite(start) and math.isfinite(end) and 0 <= start < end):
             raise ValueError(f"توقيت السطر {i + 1} غير صالح")
         words = _words(line)
@@ -34,7 +37,10 @@ def word_intervals(lines, segments, explicit=None):
             for j, pair in enumerate(row):
                 if not isinstance(pair, (list, tuple)) or len(pair) != 2:
                     raise ValueError(f"word_timing.json: توقيت الكلمة {i + 1}.{j} يجب أن يكون [start,end]")
-                a, b = map(float, pair)
+                try:
+                    a, b = map(float, pair)
+                except (TypeError, ValueError):
+                    raise ValueError(f"word_timing.json: توقيت الكلمة {i + 1}.{j} غير رقمي")
                 if not (math.isfinite(a) and math.isfinite(b) and start - .03 <= a < b <= end + .03):
                     raise ValueError(f"word_timing.json: توقيت الكلمة {i + 1}.{j} خارج حدود السطر")
                 if a < previous - .02:
