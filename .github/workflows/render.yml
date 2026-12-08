@@ -90,12 +90,12 @@ jobs:
         with:
           path: ${{ matrix.project }}/assets/audio
           key: audio-assets-${{ hashFiles(format('{0}/storyboard.json', matrix.project), format('{0}/script.txt', matrix.project), format('{0}/voice.wav', matrix.project)) }}
-      - name: Cache faster-whisper tiny model
+      - name: Cache faster-whisper small model
         if: ${{ hashFiles(format('{0}/storyboard.json', matrix.project)) != '' }}
         uses: actions/cache@v4
         with:
           path: ~/.cache/huggingface/hub
-          key: faster-whisper-tiny-v1
+          key: faster-whisper-small-v1
       - name: Align spoken words when configured (free local CPU model)
         run: |
           if python -m engine.cli align-needed "${{ matrix.project }}"; then

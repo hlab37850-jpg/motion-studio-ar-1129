@@ -1,13 +1,13 @@
 {
  "meta": {
-  "title": "AI Android — من الفكرة إلى التطبيق مع موسيقى ومؤثرات أصلية",
+  "title": "AI Android — محاذاة صوتية محسّنة",
   "format": "9:16",
   "theme": "advertising",
   "lang": "ar",
   "fps": 30,
   "word_alignment": {
    "engine": "faster-whisper",
-   "model": "tiny",
+   "model": "small",
    "language": "ar"
   },
   "audio_speed": 1.1,
