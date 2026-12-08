@@ -6,6 +6,8 @@
 { "meta": {...}, "audio": "voice.wav", "script": "script.txt" | ["سطر","سطر"],
   "timing": [[0,3.2],...],            // اختياري: يتجاوز تحليل الصوت (أو ملف timing.json)
   "captions": {"mode":"karaoke|line|off", "diacritics": false},
+  "audio_mix": {"music":"assets/music.mp3", "music_gain":0.18,
+                "duck_ratio":8, "sfx":[{"src":"assets/whoosh.wav","at":2.5,"gain":0.7}]},
   "scenes": [ ... ] }
 ```
 
@@ -18,6 +20,16 @@
 `voice`: `M1..M5` (رجال) · `F1..F5` (نساء) · `speed` 0.7–2.0 · `steps` 5–12 (الجودة) · `gap` وقفة بين الأسطر (ث) · `diacritics`: `keep|strip` (إرسال التشكيل للنموذج أو حذفه) · `ellipsis`: `comma` يحوّل «...» إلى «،» · `regenerate:true` يعيد التوليد ولو وُجد الصوت. كل سطر يُولَّد وحده فيكون التوقيت **دقيقًا** (يُكتب في `timing.json`). الأمر: `python -m engine.cli tts projects/NAME [--voice F5]`. عند وجود `meta.tts` وغياب ملف الصوت يولّده Action تلقائيًا.
 
 الخطوط: ضع `assets/fonts/X.ttf` فيُسجَّل تلقائيًا باسم `X`؛ ثم `"meta":{"font":"'X','DejaVu Sans',sans-serif"}`.
+
+## مزج الصوت (اختياري)
+
+ضع موسيقى ومؤثرات صوتية مرخّصة داخل مجلد المشروع، ثم أضف `audio_mix`:
+- `music`: مسار الموسيقى (اختياري).
+- `music_gain`: مستوى الموسيقى من 0 إلى 2 (الافتراضي 0.18).
+- `duck_ratio`: خفض الموسيقى تلقائيًا أثناء التعليق الصوتي، من 1 إلى 20 (الافتراضي 8).
+- `duck_attack_ms` و`duck_release_ms`: سرعة خفض الموسيقى وعودتها.
+- `sfx`: قائمة مؤثرات `{src, at, gain}`؛ `at` بالثواني من بداية الفيديو و`gain` من 0 إلى 2.
+يُرفض المسار خارج مجلد المشروع أو الملف المفقود. يتطلب المزج وجود تعليق صوتي. لا يضيف المحرك موسيقى تلقائيًا ولا يضمّن أصولًا محمية بحقوق نشر.
 
 ## المشهد
 
@@ -88,4 +100,4 @@
 
 ## الأوامر
 
-`init` · `analyze` · `plan --audio` (مسودة آلية) · `brief` · `validate` · `preview` · `render [--scale --workers --limit --out --keep-frames]` · `verify` · `all` · `registry [--check]`.
+`init` · `analyze` · `plan --audio` (مسودة آلية) · `brief` · `validate` · `preview [--strict]` · `render [--scale --workers --limit --out --keep-frames]` · `verify` · `all` · `registry [--check]`.
