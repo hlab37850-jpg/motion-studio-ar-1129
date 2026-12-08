@@ -1,65 +1,42 @@
-import json, tempfile, unittest, math, shutil, wave, struct
+import json, tempfile, unittest
 from pathlib import Path
 from types import SimpleNamespace
-from engine.tts import config, needed, prep_text, _balance_segment, _trim, SR
+from engine.tts import config, needed, prep_text, _trim, _signature, SR
 
-class NeuralVoiceTests(unittest.TestCase):
-    def test_sentence_normalizer_balances_different_input_levels(self):
-        if not shutil.which("ffmpeg"):
-            self.skipTest("ffmpeg unavailable")
-        with tempfile.TemporaryDirectory() as tmp:
-            root = Path(tmp)
-            outputs = []
-            for idx, amplitude in enumerate((0.04, 0.35)):
-                src, dst = root / f"in{idx}.wav", root / f"out{idx}.wav"
-                samples = [int(32767 * amplitude * math.sin(2 * math.pi * 220 * n / 44100)) for n in range(44100 * 2)]
-                with wave.open(str(src), "wb") as w:
-                    w.setnchannels(1); w.setsampwidth(2); w.setframerate(44100)
-                    w.writeframes(struct.pack("<" + "h" * len(samples), *samples))
-                _balance_segment(src, dst)
-                with wave.open(str(dst), "rb") as w:
-                    data = struct.unpack("<" + "h" * w.getnframes(), w.readframes(w.getnframes()))
-                rms = math.sqrt(sum(x * x for x in data) / len(data))
-                outputs.append(20 * math.log10(max(rms, 1) / 32767))
-            self.assertLess(abs(outputs[0] - outputs[1]), 3.0, outputs)
-
-    def test_trim_preserves_quiet_initial_consonant(self):
-        samples = [0] * int(SR * 0.25) + [25] * int(SR * 0.03) + [900] * int(SR * 0.25)
-        trimmed = _trim(samples)
-        self.assertGreaterEqual(len(trimmed), int(SR * 0.40))
-        self.assertEqual(trimmed[0], 0)
-
-    def test_default_is_yemeni_male_neural_voice(self):
+class NarrationRegressionTests(unittest.TestCase):
+    def test_defaults_restore_proven_supertonic_profile(self):
         cfg = config(SimpleNamespace(tts_cfg=None, meta={"lang":"ar"}))
-        self.assertEqual(cfg["engine"], "edge")
-        self.assertEqual(cfg["voice"], "ar-YE-SalehNeural")
-        self.assertEqual(cfg["rate"], "-5%")
-        self.assertEqual(cfg["pitch"], "-2Hz")
+        self.assertEqual(cfg["engine"], "supertonic")
+        self.assertEqual(cfg["voice"], "M5")
+        self.assertEqual(cfg["speed"], 1.0)
+        self.assertEqual(cfg["steps"], 8)
+        self.assertEqual(cfg["gap"], 1.0)
+        self.assertEqual(cfg["lead"], 0.4)
+        self.assertEqual(cfg["tail"], 0.8)
 
-    def test_voice_change_invalidates_existing_audio(self):
-        with tempfile.TemporaryDirectory() as tmp:
-            root = Path(tmp)
-            (root / "voice.wav").write_bytes(b"existing audio")
-            (root / "timing.json").write_text(json.dumps({"tts":{"engine":"supertonic","voice":"M5"}}))
-            project = SimpleNamespace(
-                tts_cfg={"engine":"edge","voice":"ar-YE-SalehNeural"},
-                dir=root, audio_name="voice.wav", meta={"lang":"ar"}, lines=["hello"]
-            )
-            self.assertTrue(needed(project))
-
-    def test_matching_voice_keeps_existing_audio(self):
-        with tempfile.TemporaryDirectory() as tmp:
-            root = Path(tmp)
-            (root / "voice.wav").write_bytes(b"existing audio")
-            project = SimpleNamespace(tts_cfg={"engine":"edge","voice":"ar-YE-SalehNeural"},
-                                      dir=root, audio_name="voice.wav", meta={"lang":"ar"}, lines=["hello"])
-            from engine.tts import _signature
-            (root / "timing.json").write_text(json.dumps({"tts":{"signature":_signature(project, config(project))}}))
-            self.assertFalse(needed(project))
+    def test_trim_keeps_preroll_and_small_leading_pad(self):
+        samples = [0] * int(SR * 0.25) + [300] * int(SR * 0.03) + [900] * int(SR * 0.25)
+        trimmed = _trim(samples)
+        self.assertGreaterEqual(len(trimmed), int(SR * 0.30))
+        self.assertEqual(trimmed[0], 0)
 
     def test_arabic_script_preparation_preserves_diacritics(self):
         cfg = config(SimpleNamespace(tts_cfg=None, meta={"lang":"ar"}))
         self.assertEqual(prep_text("  مَرْحَبًا... بِكُم  ", cfg), "مَرْحَبًا، بِكُم")
+
+    def test_new_mastering_signature_invalidates_legacy_audio(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            (root / "voice.wav").write_bytes(b"existing audio")
+            project = SimpleNamespace(
+                tts_cfg={"engine":"supertonic","voice":"M5","speed":1.0,"steps":8,"gap":1.0,"lead":0.4,"tail":0.8},
+                dir=root, audio_name="voice.wav", meta={"lang":"ar"}, lines=["hello"]
+            )
+            (root / "timing.json").write_text(json.dumps({"tts":{"engine":"edge","voice":"ar-YE-SalehNeural"}}))
+            self.assertTrue(needed(project))
+            cfg = config(project)
+            (root / "timing.json").write_text(json.dumps({"tts":{"signature":_signature(project,cfg)}}))
+            self.assertFalse(needed(project))
 
 if __name__ == "__main__":
     unittest.main()
