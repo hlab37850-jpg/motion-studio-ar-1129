@@ -98,6 +98,25 @@ def validate(project):
         for f in ("headlineAt", "moveAt", "sendAt", "inputAt", "typeAt", "at"):
             if f in s:
                 check_cue(s[f], f"{w}.{f}")
+        cam = s.get("camera")
+        if cam is not None:
+            if not isinstance(cam, dict):
+                err.append(f"{w}: camera يجب أن تكون كائنًا")
+            else:
+                if cam.get("easing", "io") not in ("io", "linear"):
+                    err.append(f"{w}: camera.easing يجب أن تكون io أو linear")
+                for point in ("from", "to"):
+                    pos = cam.get(point, {})
+                    if not isinstance(pos, dict):
+                        err.append(f"{w}: camera.{point} يجب أن تكون كائنًا")
+                        continue
+                    for axis in ("x", "y"):
+                        value = pos.get(axis, 0)
+                        if not isinstance(value, (int, float)) or abs(value) > 120:
+                            err.append(f"{w}: camera.{point}.{axis} يجب أن تكون رقمًا بين -120 و120")
+                    zoom = pos.get("zoom", 1)
+                    if not isinstance(zoom, (int, float)) or not 0.8 <= zoom <= 1.5:
+                        err.append(f"{w}: camera.{point}.zoom يجب أن تكون بين 0.8 و1.5")
         if s.get("kind") and s["kind"] not in reg["macros"]:
             err.append(f"{w}: kind غير معروف «{s['kind']}» (المتاح: {', '.join(reg['macros'])})")
         if not s.get("kind") and not s.get("elements"):

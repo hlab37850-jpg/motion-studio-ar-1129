@@ -253,6 +253,14 @@
           "accent": {
             "type": "string"
           },
+          "camera": {
+            "type": "object",
+            "properties": {
+              "easing": {"enum": ["io", "linear"]},
+              "from": {"$ref": "#/$defs/cameraPoint"},
+              "to": {"$ref": "#/$defs/cameraPoint"}
+            }
+          },
           "pre": {
             "type": "number"
           },
@@ -264,6 +272,7 @@
     }
   },
   "$defs": {
+    "cameraPoint": {"type": "object", "properties": {"x": {"type": "number", "minimum": -120, "maximum": 120}, "y": {"type": "number", "minimum": -120, "maximum": 120}, "zoom": {"type": "number", "minimum": 0.8, "maximum": 1.5}}},
     "element": {
       "type": "object",
       "required": [

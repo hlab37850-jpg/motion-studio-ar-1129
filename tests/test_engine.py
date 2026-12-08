@@ -28,6 +28,12 @@ class ValidateTests(unittest.TestCase):
     def save(self): self.sbf.write_text(json.dumps(self.sb, ensure_ascii=False), encoding="utf-8")
     def test_valid(self):
         err, _, _ = validate(self.d); self.assertEqual(err, [])
+    def test_invalid_camera_zoom(self):
+        self.sb["scenes"][0]["camera"] = {"from": {"zoom": 1}, "to": {"zoom": 2}}
+        self.save()
+        err, _, _ = validate(self.d)
+        self.assertTrue(any("camera.to.zoom" in e for e in err))
+
     def test_uncovered_line(self):
         self.sb["scenes"].pop(); self.save()
         err, _, _ = validate(self.d); self.assertTrue(any("غير مغطاة" in e for e in err))
