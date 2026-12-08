@@ -52,7 +52,7 @@ def cmd_validate(a):
 
 def cmd_preview(a):
     from .preview import preview
-    r = preview(a.project, a.scale)
+    r = preview(a.project, a.scale, strict=a.strict)
     print("لقطات المعاينة:", r["dir"], "\nورقة التلخيص:", r["sheet"])
     for i in r["issues"]:
         print(f"⚠️  [{i['scene']}] t={i['t']}: {i['issue']} ({i['kind']})")
@@ -122,7 +122,7 @@ def main(argv=None):
     s = add("plan", cmd_plan); s.add_argument("project"); s.add_argument("--audio"); s.add_argument("--title"); s.add_argument("--theme", default="midnight"); s.add_argument("--format", default="9:16"); s.add_argument("--lang", default="ar"); s.add_argument("--force", action="store_true")
     s = add("brief", cmd_brief); s.add_argument("project")
     s = add("validate", cmd_validate); s.add_argument("project")
-    s = add("preview", cmd_preview); s.add_argument("project"); s.add_argument("--scale", type=float, default=0.5)
+    s = add("preview", cmd_preview); s.add_argument("project"); s.add_argument("--scale", type=float, default=0.5); s.add_argument("--strict", action="store_true", help="افشل إذا ظهرت أي ملاحظة تخطيط")
     s = add("render", cmd_render); s.add_argument("project"); s.add_argument("--out"); s.add_argument("--scale", type=float, default=1.0); s.add_argument("--workers", type=int, default=1); s.add_argument("--keep-frames", action="store_true"); s.add_argument("--limit", type=float, help="ثوانٍ فقط (اختبار)")
     s = add("verify", cmd_verify); s.add_argument("project"); s.add_argument("--video"); s.add_argument("--scale", type=float, default=1.0)
     s = add("all", cmd_all); s.add_argument("project"); s.add_argument("--scale", type=float, default=1.0); s.add_argument("--workers", type=int, default=1)
