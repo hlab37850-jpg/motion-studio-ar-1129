@@ -77,6 +77,14 @@ def _edge_synthesize(text, voice, target, rate, pitch):
 def _norm_wav(src, dst):
     subprocess.run(["ffmpeg", "-y", "-loglevel", "error", "-i", str(src), "-ar", str(SR), "-ac", "1", "-sample_fmt", "s16", str(dst)], check=True)
 
+def _balance_segment(src, dst):
+    """Normalize each spoken sentence before joining, preventing quiet openings."""
+    subprocess.run([
+        "ffmpeg", "-y", "-hide_banner", "-loglevel", "error", "-i", str(src),
+        "-af", "loudnorm=I=-19:TP=-2:LRA=7",
+        "-ar", str(SR), "-ac", "1", "-sample_fmt", "s16", str(dst)
+    ], check=True)
+
 def _read_pcm(path):
     with wave.open(str(path), "rb") as w:
         assert w.getframerate() == SR and w.getnchannels() == 1 and w.getsampwidth() == 2
@@ -116,7 +124,10 @@ def synthesize_project(project, overrides=None, factory=None, log=print):
                 wav, _ = tts.synthesize(text, voice_style=style, total_steps=int(cfg["steps"]), speed=float(cfg["speed"]), lang=cfg["lang"])
                 tts.save_audio(wav, str(raw))
                 _norm_wav(raw, norm); raw.unlink(missing_ok=True)
-        a = _trim(_read_pcm(norm))
+        balanced = cache / f"{key}.balanced.wav"
+        if not balanced.exists():
+            _balance_segment(norm, balanced)
+        a = _trim(_read_pcm(balanced))
         if len(a) < SR * 0.2:
             raise ProjectError(f"السطر {i} أنتج صوتًا قصيرًا جدًا/صامتًا: «{text[:40]}»")
         s = len(pcm) / SR
@@ -131,7 +142,7 @@ def synthesize_project(project, overrides=None, factory=None, log=print):
     with wave.open(str(tmp), "wb") as w:
         w.setnchannels(1); w.setsampwidth(2); w.setframerate(SR); w.writeframes(pcm.tobytes())
     if cfg["normalize"]:
-        subprocess.run(["ffmpeg", "-y", "-loglevel", "error", "-i", str(tmp), "-af", "loudnorm=I=-16:TP=-1.5:LRA=11", "-ar", str(SR), "-ac", "1", "-sample_fmt", "s16", str(out)], check=True)
+        subprocess.run(["ffmpeg", "-y", "-loglevel", "error", "-i", str(tmp), "-af", "loudnorm=I=-16:TP=-1.5:LRA=8", "-ar", str(SR), "-ac", "1", "-sample_fmt", "s16", str(out)], check=True)
     else:
         tmp.replace(out)
     tmp.unlink(missing_ok=True)

@@ -1,9 +1,28 @@
-import json, tempfile, unittest
+import json, tempfile, unittest, math, shutil, wave, struct
 from pathlib import Path
 from types import SimpleNamespace
-from engine.tts import config, needed, prep_text
+from engine.tts import config, needed, prep_text, _balance_segment
 
 class NeuralVoiceTests(unittest.TestCase):
+    def test_sentence_normalizer_balances_different_input_levels(self):
+        if not shutil.which("ffmpeg"):
+            self.skipTest("ffmpeg unavailable")
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            outputs = []
+            for idx, amplitude in enumerate((0.04, 0.35)):
+                src, dst = root / f"in{idx}.wav", root / f"out{idx}.wav"
+                samples = [int(32767 * amplitude * math.sin(2 * math.pi * 220 * n / 44100)) for n in range(44100 * 2)]
+                with wave.open(str(src), "wb") as w:
+                    w.setnchannels(1); w.setsampwidth(2); w.setframerate(44100)
+                    w.writeframes(struct.pack("<" + "h" * len(samples), *samples))
+                _balance_segment(src, dst)
+                with wave.open(str(dst), "rb") as w:
+                    data = struct.unpack("<" + "h" * w.getnframes(), w.readframes(w.getnframes()))
+                rms = math.sqrt(sum(x * x for x in data) / len(data))
+                outputs.append(20 * math.log10(max(rms, 1) / 32767))
+            self.assertLess(abs(outputs[0] - outputs[1]), 3.0, outputs)
+
     def test_default_is_yemeni_male_neural_voice(self):
         cfg = config(SimpleNamespace(tts_cfg=None, meta={"lang":"ar"}))
         self.assertEqual(cfg["engine"], "edge")

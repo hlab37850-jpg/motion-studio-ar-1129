@@ -50,10 +50,15 @@ def build_audio_mix(project):
     from .timeline import resolve_cue, load_word_timing
     inputs = []
     music = cfg.get("music")
+    voice_chain = (
+        "aresample=48000,aformat=sample_fmts=fltp:channel_layouts=stereo,"
+        "acompressor=threshold=0.08:ratio=2.5:attack=15:release=220:makeup=2,"
+        "alimiter=limit=0.93"
+    )
     if music:
-        chains = ["[1:a]aresample=48000,aformat=sample_fmts=fltp:channel_layouts=stereo,asplit=2[narr_sc][narr_mix]"]
+        chains = [f"[1:a]{voice_chain},asplit=2[narr_sc][narr_mix]"]
     else:
-        chains = ["[1:a]aresample=48000,aformat=sample_fmts=fltp:channel_layouts=stereo,anull[narr_mix]"]
+        chains = [f"[1:a]{voice_chain}[narr_mix]"]
     base = "narr_mix"
     if music:
         path = _asset(project, music, "audio_mix.music")
@@ -94,7 +99,7 @@ def build_audio_mix(project):
         chains.append(f"[{base}][sfx{i}]amix=inputs=2:duration=first:dropout_transition=0[mix{i}]")
         base = f"mix{i}"
     if cfg.get("normalize", True) and _has_signal([project.audio, *inputs]):
-        chains.append(f"[{base}]loudnorm=I=-16:TP=-1.5:LRA=11[aout]")
+        chains.append(f"[{base}]loudnorm=I=-16:TP=-1.5:LRA=8[aout]")
     elif cfg.get("normalize", True):
         chains.append(f"[{base}]alimiter=limit=0.95[aout]")
     else:

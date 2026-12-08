@@ -55,6 +55,8 @@ def load_theme(sb):
     if not f.exists():
         raise ProjectError(f"الثيم غير موجود: {name} (المتاح: {', '.join(p.stem for p in (ROOT/'themes').glob('*.json'))})")
     th = read_json(f)
+    # Use a predictable, bundled Arabic sans-serif across all visual themes.
+    th["font"] = "'NotoSansArabic','DejaVu Sans',sans-serif"
     th["colors"].update(sb.get("meta", {}).get("colors", {}))
     if sb.get("meta", {}).get("font"):
         th["font"] = sb["meta"]["font"]

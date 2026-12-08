@@ -8,6 +8,8 @@ def verify(project, video=None, scale=1.0):
     p = Project(project)
     v = Path(video) if video else p.build / "video.mp4"
     res, ok = [], True
+    warnings = []
+    audio_balance = {}
     def chk(name, cond, detail=""):
         nonlocal ok
         passed = bool(cond)
@@ -44,6 +46,23 @@ def verify(project, video=None, scale=1.0):
             chk("الصوت غير صامت", peak > -48.0, f"{peak:.1f} dBFS")
         else:
             chk("قياس مستوى الصوت", False, "تعذر استخراج max_volume من FFmpeg")
+        # Measure average level in each third; a single peak value cannot reveal a quiet opening.
+        window_levels = {}
+        for label, start in (("beginning", 0.0), ("middle", duration / 3), ("ending", 2 * duration / 3)):
+            span = duration / 3 if label != "ending" else duration - start
+            part = subprocess.run(
+                ["ffmpeg", "-hide_banner", "-nostats", "-ss", f"{start:.3f}", "-i", str(v),
+                 "-t", f"{span:.3f}", "-vn", "-af", "volumedetect", "-f", "null", "-"],
+                capture_output=True, text=True
+            )
+            level = re.search(r"mean_volume:\s*(-?[\d.]+)\s*dB", part.stderr)
+            if level:
+                window_levels[label] = round(float(level.group(1)), 2)
+        if len(window_levels) == 3:
+            spread = max(window_levels.values()) - min(window_levels.values())
+            audio_balance = {"mean_volume_db": window_levels, "spread_db": round(spread, 2)}
+            if spread > 8:
+                warnings.append(f"تفاوت متوسط مستوى الصوت بين بداية/وسط/نهاية الفيديو {spread:.1f} dB؛ راجع التوازن سمعيًا.")
     else:
         chk("المدة", duration > 1, f"{duration:.2f}ث")
     p.build.mkdir(parents=True, exist_ok=True)
@@ -73,7 +92,6 @@ def verify(project, video=None, scale=1.0):
     thumb_time = max(0.0, min(duration - .05, duration * .38))
     subprocess.run(["ffmpeg", "-y", "-loglevel", "error", "-ss", f"{thumb_time:.3f}", "-i", str(v),
                     "-frames:v", "1", "-q:v", "2", str(thumbnail)], check=True)
-    warnings = []
     alignment = None
     word_path = p.dir / "word_timing.json"
     if p.meta.get("word_alignment"):
@@ -87,7 +105,7 @@ def verify(project, video=None, scale=1.0):
             if ratio < .55:
                 warnings.append(f"نسبة تطابق التعرف الصوتي منخفضة: {ratio:.1%}")
     report = {"status": "passed" if ok else "failed", "video": str(v), "duration_seconds": round(duration, 3),
-              "checks": res, "warnings": warnings, "word_alignment": alignment}
+              "checks": res, "warnings": warnings, "audio_balance": audio_balance, "word_alignment": alignment}
     (p.build / "quality-report.json").write_text(json.dumps(report, ensure_ascii=False, indent=2), encoding="utf-8")
     metadata = {"title": p.meta.get("title", p.dir.name), "description": p.meta.get("description", ""),
                 "tags": p.meta.get("tags", []), "format": p.format, "width": vs["width"], "height": vs["height"],

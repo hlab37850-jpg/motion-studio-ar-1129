@@ -57,6 +57,13 @@ jobs:
           key: ffmpeg-btb-n-gpl-v2
       - name: Install FFmpeg and FFprobe
         run: bash scripts/install-ffmpeg.sh
+      - name: Install licensed Arabic display font
+        run: |
+          mkdir -p "${{ matrix.project }}/assets"
+          curl --fail --location --retry 3 "https://raw.githubusercontent.com/google/fonts/main/ofl/notosansarabic/NotoSansArabic%5Bwdth%2Cwght%5D.ttf" -o "${{ matrix.project }}/assets/NotoSansArabic.ttf"
+          curl --fail --location --retry 3 "https://raw.githubusercontent.com/google/fonts/main/ofl/notosansarabic/OFL.txt" -o "${{ matrix.project }}/assets/NotoSansArabic-OFL.txt"
+          test -s "${{ matrix.project }}/assets/NotoSansArabic.ttf"
+          echo "Arabic font installed: $(wc -c < "${{ matrix.project }}/assets/NotoSansArabic.ttf") bytes"
       - name: Python deps + Chromium
         run: |
           pip install -r requirements.txt
