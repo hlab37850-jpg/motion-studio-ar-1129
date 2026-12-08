@@ -8,6 +8,10 @@ on:
     paths: ["projects/**/storyboard.json", "projects/**/script.txt", "projects/**/assets/**", "projects/**/*.wav", "projects/**/*.mp3"]
 permissions:
   contents: write
+  actions: write
+concurrency:
+  group: motion-studio-render-${{ github.ref }}
+  cancel-in-progress: true
 jobs:
   plan:
     runs-on: ubuntu-latest
@@ -43,7 +47,7 @@ jobs:
           path: |
             ~/.local/bin/ffmpeg
             ~/.local/bin/ffprobe
-          key: ffmpeg-btb-n-gpl-v1
+          key: ffmpeg-btb-n-gpl-v2
       - name: Install FFmpeg and FFprobe
         run: bash scripts/install-ffmpeg.sh
       - name: Python deps + Chromium
