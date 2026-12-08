@@ -63,7 +63,7 @@ def verify(project, video=None, scale=1.0):
                          "-t", f"{end-start:.3f}", "-vn", "-af", "volumedetect", "-f", "null", "-"],
                         capture_output=True, text=True
                     )
-                    level = re.search(r"mean_volume:\\s*(-?[\\d.]+)\\s*dB", part.stderr)
+                    level = re.search(r"mean_volume:\s*(-?[\d.]+)\s*dB", part.stderr)
                     if level:
                         sentence_levels.append({"line": index, "mean_db": round(float(level.group(1)), 2)})
             except (OSError, ValueError, TypeError):
