@@ -88,5 +88,5 @@ def apply_project_sound_design(project_dir):
         "sfx":cues,"normalize":True
     }
     (project.dir/"storyboard.json").write_text(
-        __import__("json").dumps(project.sb,ensure_ascii=False,indent=2)+"\\n",encoding="utf-8")
+        __import__("json").dumps(project.sb,ensure_ascii=False,indent=2)+"\n",encoding="utf-8")
     return {"enabled":True,"duration":duration,"sfx_count":len(cues),**assets}
