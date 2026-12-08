@@ -134,7 +134,7 @@ jobs:
           P="${{ matrix.project }}"
           TAG="video-$(basename "$P")-${{ github.run_number }}"
           FILES=""
-          for f in "$P/build/video.mp4" "$P/voice.wav" "$P/timing.json" "$P/build/preview/sheet.jpg" "$P/build/preview.txt" "$P/build/verify.txt" "$P/word_timing.json" "$P/build/thumbnail.jpg" "$P/build/metadata.json" "$P/build/publish.json" "$P/build/quality-report.json" "$P/assets/logo.svg"; do
+          for f in "$P/build/video.mp4" "$P/voice.wav" "$P/timing.json" "$P/build/preview/sheet.jpg" "$P/build/preview.txt" "$P/build/verify.txt" "$P/word_timing.json" "$P/build/thumbnail.jpg" "$P/build/metadata.json" "$P/build/publish.json" "$P/build/quality-report.json" "$P/creative_profile.json" "$P/build/creative-audit.json" "$P/assets/logo.svg"; do
             [ -f "$f" ] && FILES="$FILES $f"
           done
           for f in "$P"/assets/generated/*.svg "$P"/assets/audio/*.wav; do
