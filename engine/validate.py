@@ -144,6 +144,12 @@ def validate(project):
         err.append(f"أسطر غير مغطاة بأي مشهد: {missing} — كل سطر من التعليق يجب أن يقع داخل مشهد.")
     if scenes and isinstance(scenes[0].get("lines"), list) and scenes[0]["lines"][0] != 1:
         err.append("أول مشهد يجب أن يبدأ من السطر 1 (وإلا يبقى بداية الفيديو فارغًا).")
+    if (p.dir / "word_timing.json").exists():
+        try:
+            from .timeline import load_word_timing
+            load_word_timing(p.dir, p.lines, p.timing()["segments"])
+        except (ValueError, ProjectError) as e:
+            err.append(f"word_timing.json: {e}")
     if sb.get("audio_mix"):
         try:
             from .audio_mix import build_audio_mix

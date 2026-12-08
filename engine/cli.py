@@ -32,8 +32,17 @@ def cmd_plan(a):
     sbf.write_text(json.dumps(tmp, ensure_ascii=False), encoding="utf-8")
     t = Project(d).timing(force=True)
     sb = auto_storyboard(lines, t["segments"], a.audio, a.title or d.name, a.theme, a.format, a.lang)
+    from .visual_assets import apply_scene_visuals
+    generated = apply_scene_visuals(d, sb)
     sbf.write_text(json.dumps(sb, ensure_ascii=False, indent=1), encoding="utf-8")
-    print(f"✅ {sbf} ({len(sb['scenes'])} مشهدًا أوليًا). هذه مسودة آلية؛ حسّنها بالذكاء الاصطناعي عبر: python -m engine.cli brief {d}")
+    print(f"✅ {sbf} ({len(sb['scenes'])} مشهدًا أوليًا، {generated} رسوم SVG مخصصة). التخطيط آلي قائم على قواعد دلالية؛ راجعه قبل النشر.")
+
+def cmd_visuals(a):
+    from .visual_assets import apply_scene_visuals
+    p = Project(a.project)
+    count = apply_scene_visuals(p.dir, p.sb)
+    (p.dir / "storyboard.json").write_text(json.dumps(p.sb, ensure_ascii=False, indent=1), encoding="utf-8")
+    print(f"✅ أُنشئت/حُدّثت {count} رسوم SVG دلالية داخل assets/generated")
 
 def cmd_brief(a):
     from .brief import brief
@@ -121,6 +130,7 @@ def main(argv=None):
     s = add("analyze", cmd_analyze); s.add_argument("project")
     s = add("plan", cmd_plan); s.add_argument("project"); s.add_argument("--audio"); s.add_argument("--title"); s.add_argument("--theme", default="midnight"); s.add_argument("--format", default="9:16"); s.add_argument("--lang", default="ar"); s.add_argument("--force", action="store_true")
     s = add("brief", cmd_brief); s.add_argument("project")
+    s = add("visuals", cmd_visuals); s.add_argument("project")
     s = add("validate", cmd_validate); s.add_argument("project")
     s = add("preview", cmd_preview); s.add_argument("project"); s.add_argument("--scale", type=float, default=0.5); s.add_argument("--strict", action="store_true", help="افشل إذا ظهرت أي ملاحظة تخطيط")
     s = add("render", cmd_render); s.add_argument("project"); s.add_argument("--out"); s.add_argument("--scale", type=float, default=1.0); s.add_argument("--workers", type=int, default=1); s.add_argument("--keep-frames", action="store_true"); s.add_argument("--limit", type=float, help="ثوانٍ فقط (اختبار)")

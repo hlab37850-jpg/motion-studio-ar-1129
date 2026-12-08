@@ -35,7 +35,7 @@ def build_audio_mix(project):
         raise AudioMixError("audio_mix يحتاج إلى ملف تعليق صوتي موجود")
     if not isinstance(cfg, dict):
         raise AudioMixError("audio_mix يجب أن يكون كائنًا")
-    from .timeline import resolve_cue
+    from .timeline import resolve_cue, load_word_timing
     inputs, chains = [], [
         "[1:a]aresample=48000,aformat=sample_fmts=fltp:channel_layouts=stereo,asplit=2[narr_sc][narr_mix]"
     ]
@@ -67,7 +67,9 @@ def build_audio_mix(project):
             raise AudioMixError(f"sfx[{i}] يجب أن يكون كائنًا")
         path = _asset(project, item.get("src"), f"sfx[{i}].src")
         try:
-            at = resolve_cue(item.get("at", 0), project.lines, project.timing()["segments"])
+            timing = project.timing()
+            explicit = load_word_timing(project.dir, project.lines, timing["segments"])
+            at = resolve_cue(item.get("at", 0), project.lines, timing["segments"], explicit["lines"] if explicit else None)
         except (TypeError, ValueError, IndexError) as e:
             raise AudioMixError(f"sfx[{i}].at: {e}")
         gain = _gain(item.get("gain"), 0.7, f"sfx[{i}].gain")
@@ -77,5 +79,8 @@ def build_audio_mix(project):
         chains.append(f"[{idx}:a]aresample=48000,volume={gain:.4f},adelay={delay}|{delay}[sfx{i}]")
         chains.append(f"[{base}][sfx{i}]amix=inputs=2:duration=first:dropout_transition=0[mix{i}]")
         base = f"mix{i}"
-    chains.append(f"[{base}]anull[aout]")
+    if cfg.get("normalize", True):
+        chains.append(f"[{base}]loudnorm=I=-16:TP=-1.5:LRA=11[aout]")
+    else:
+        chains.append(f"[{base}]anull[aout]")
     return inputs, ";".join(chains), "[aout]"

@@ -108,8 +108,15 @@ class Project:
         t = self.timing()
         assets, fams, css = scan_assets(self.dir)
         lang = self.meta.get("lang", "ar")
-        from .timeline import word_intervals
-        return {"storyboard": self.sb, "lines": self.lines, "timing": t["segments"], "wordTiming": word_intervals(self.lines, t["segments"]), "duration": float(t["duration"]),
+        from .timeline import word_intervals, load_word_timing
+        try:
+            explicit = load_word_timing(self.dir, self.lines, t["segments"])
+        except ValueError as exc:
+            raise ProjectError(str(exc))
+        word_rows = explicit["lines"] if explicit else word_intervals(self.lines, t["segments"])
+        return {"storyboard": self.sb, "lines": self.lines, "timing": t["segments"], "wordTiming": word_rows,
+                "wordTimingMethod": explicit["method"] if explicit else "character-weight-estimate",
+                "wordTimingConfidence": explicit["confidence"] if explicit else "low", "duration": float(t["duration"]),
                 "assets": assets, "fontCss": css, "fontFamilies": fams, "theme": load_theme(self.sb),
                 "dir": self.meta.get("dir", "rtl" if lang in ("ar", "fa", "he", "ur") else "ltr"),
                 "captions": self.sb.get("captions", {})}

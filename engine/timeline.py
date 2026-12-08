@@ -1,25 +1,48 @@
 """Shared scene/line/word timing utilities.
 
-Word boundaries are estimated from character weights unless an upstream
-aligner supplies explicit intervals. Line boundaries come from timing.json.
+Word timing is estimated only as a fallback. A word_timing.json sidecar can
+supply manually reviewed or external forced-aligner intervals for each word.
 """
+import json
 import math
 import re
+from pathlib import Path
 
 _CUE = re.compile(r"^([LW])(\d+)(?:\.(\d+))?(e)?((?:[+-]\d*\.?\d+)*)$")
 
 def _words(text):
     text = re.sub(r"[\u064B-\u065F\u0670\u0640]", "", text)
-    text = re.sub(r"[\u2026.:،,!?؟؛]", " ", text)
+    text = re.sub(r"[….:،,!?؟؛]", " ", text)
     return text.split()
 
-def word_intervals(lines, segments):
+def word_intervals(lines, segments, explicit=None):
     if len(lines) != len(segments):
         raise ValueError("عدد أسطر النص لا يطابق عدد مقاطع التوقيت")
+    if explicit is not None and len(explicit) != len(lines):
+        raise ValueError("word_timing.json: عدد صفوف الكلمات لا يطابق عدد الأسطر")
     result = []
-    for line, segment in zip(lines, segments):
+    for i, (line, segment) in enumerate(zip(lines, segments)):
         start, end = map(float, segment)
+        if not (math.isfinite(start) and math.isfinite(end) and 0 <= start < end):
+            raise ValueError(f"توقيت السطر {i + 1} غير صالح")
         words = _words(line)
+        if explicit is not None:
+            row = explicit[i]
+            if not isinstance(row, list) or len(row) != len(words):
+                raise ValueError(f"word_timing.json: السطر {i + 1} يحتاج {len(words)} توقيت كلمة")
+            clean, previous = [], start
+            for j, pair in enumerate(row):
+                if not isinstance(pair, (list, tuple)) or len(pair) != 2:
+                    raise ValueError(f"word_timing.json: توقيت الكلمة {i + 1}.{j} يجب أن يكون [start,end]")
+                a, b = map(float, pair)
+                if not (math.isfinite(a) and math.isfinite(b) and start - .03 <= a < b <= end + .03):
+                    raise ValueError(f"word_timing.json: توقيت الكلمة {i + 1}.{j} خارج حدود السطر")
+                if a < previous - .02:
+                    raise ValueError(f"word_timing.json: تداخل أو ترتيب خاطئ في السطر {i + 1}")
+                clean.append([round(a, 4), round(b, 4)])
+                previous = b
+            result.append(clean)
+            continue
         if not words:
             result.append([])
             continue
@@ -35,7 +58,21 @@ def word_intervals(lines, segments):
         result.append(row)
     return result
 
-def resolve_cue(value, lines, segments):
+def load_word_timing(project_dir, lines, segments):
+    path = Path(project_dir) / "word_timing.json"
+    if not path.exists():
+        return None
+    try:
+        data = json.loads(path.read_text(encoding="utf-8"))
+    except (OSError, json.JSONDecodeError) as exc:
+        raise ValueError(f"تعذر قراءة word_timing.json: {exc}")
+    if not isinstance(data, dict) or not isinstance(data.get("lines"), list):
+        raise ValueError("word_timing.json يجب أن يحتوي على مصفوفة lines")
+    rows = word_intervals(lines, segments, data["lines"])
+    return {"lines": rows, "method": str(data.get("method", "manual-or-external-aligner")),
+            "confidence": str(data.get("confidence", "review-required"))}
+
+def resolve_cue(value, lines, segments, explicit=None):
     """Resolve seconds, L<n>[e], or W<line>.<zero-based-word>[e] plus offsets."""
     if isinstance(value, (int, float)):
         n = float(value)
@@ -59,7 +96,8 @@ def resolve_cue(value, lines, segments):
     if kind == "L":
         point = float(segments[line][1 if end_flag else 0])
     else:
-        intervals = word_intervals([lines[line]], [segments[line]])[0]
+        intervals = word_intervals([lines[line]], [segments[line]],
+                                   [explicit[line]] if explicit is not None else None)[0]
         word = int(word_s or 0)
         if not 0 <= word < len(intervals):
             raise ValueError(f"cue يشير إلى كلمة غير موجودة: {value}")
