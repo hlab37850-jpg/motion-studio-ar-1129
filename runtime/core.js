@@ -18,7 +18,7 @@ function T(e,x,y,s,r,o){e.style.transform=`translate(${x.toFixed(2)}px,${y.toFix
 const TS=IN.timing;
 const strip=s=>s.replace(/[\u064B-\u065F\u0670\u0640]/g,'').replace(/[\u2026.:\u060C!?\u061F]/g,' ').replace(/\s+/g,' ').trim();
 const WORDS=IN.lines.map(s=>(IN.captions&&IN.captions.diacritics?s.replace(/[\u2026.:\u060C]/g,' ').replace(/\s+/g,' ').trim():strip(s)).split(' '));
-const WT=WORDS.map((ws,i)=>{const [s,e]=TS[i];const w=ws.map(x=>x.length+.6),tot=w.reduce((a,b)=>a+b,0);let c=0;return w.map(x=>{const a=s+(e-s)*c/tot;c+=x;return [a,s+(e-s)*c/tot];});});
+const WT=IN.wordTiming||WORDS.map((ws,i)=>{const [s,e]=TS[i];const w=ws.map(x=>x.length+.6),tot=w.reduce((a,b)=>a+b,0);let c=0;return w.map(x=>{const a=s+(e-s)*c/tot;c+=x;return [a,s+(e-s)*c/tot];});});
 const CUE_RE=/^(?:(S|E)|([LW])(\d+)(?:\.(\d+))?(e)?)((?:[+-]\d*\.?\d+)*)$/;
 function cue(c,sc,dflt){
  if(c==null)c=dflt==null?0:dflt;

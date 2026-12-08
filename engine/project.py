@@ -108,7 +108,8 @@ class Project:
         t = self.timing()
         assets, fams, css = scan_assets(self.dir)
         lang = self.meta.get("lang", "ar")
-        return {"storyboard": self.sb, "lines": self.lines, "timing": t["segments"], "duration": float(t["duration"]),
+        from .timeline import word_intervals
+        return {"storyboard": self.sb, "lines": self.lines, "timing": t["segments"], "wordTiming": word_intervals(self.lines, t["segments"]), "duration": float(t["duration"]),
                 "assets": assets, "fontCss": css, "fontFamilies": fams, "theme": load_theme(self.sb),
                 "dir": self.meta.get("dir", "rtl" if lang in ("ar", "fa", "he", "ur") else "ltr"),
                 "captions": self.sb.get("captions", {})}

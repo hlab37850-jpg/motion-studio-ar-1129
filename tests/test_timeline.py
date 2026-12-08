@@ -1,0 +1,28 @@
+import unittest
+from engine.timeline import word_intervals, resolve_cue
+
+class TimelineTests(unittest.TestCase):
+    def test_word_intervals_cover_line(self):
+        rows = word_intervals(["hello world"], [[1.0, 3.0]])
+        self.assertEqual(len(rows[0]), 2)
+        self.assertAlmostEqual(rows[0][0][0], 1.0)
+        self.assertAlmostEqual(rows[0][-1][1], 3.0)
+
+    def test_line_cues_and_offsets(self):
+        lines = ["first line", "second line"]
+        segs = [[0.4, 1.8], [2.2, 4.0]]
+        self.assertEqual(resolve_cue("L2", lines, segs), 2.2)
+        self.assertEqual(resolve_cue("L2e-0.2", lines, segs), 3.8)
+
+    def test_word_cue(self):
+        lines = ["hello world"]
+        segs = [[0.0, 2.0]]
+        self.assertAlmostEqual(resolve_cue("W1.1", lines, segs), 1.0, places=3)
+        self.assertAlmostEqual(resolve_cue("W1.1e", lines, segs), 2.0, places=3)
+
+    def test_invalid_cues(self):
+        with self.assertRaises(ValueError): resolve_cue("W1.9", ["hello"], [[0, 1]])
+        with self.assertRaises(ValueError): resolve_cue("L2", ["hello"], [[0, 1]])
+
+if __name__ == "__main__":
+    unittest.main()

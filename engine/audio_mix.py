@@ -35,6 +35,7 @@ def build_audio_mix(project):
         raise AudioMixError("audio_mix يحتاج إلى ملف تعليق صوتي موجود")
     if not isinstance(cfg, dict):
         raise AudioMixError("audio_mix يجب أن يكون كائنًا")
+    from .timeline import resolve_cue
     inputs, chains = [], [
         "[1:a]aresample=48000,aformat=sample_fmts=fltp:channel_layouts=stereo,asplit=2[narr_sc][narr_mix]"
     ]
@@ -66,11 +67,9 @@ def build_audio_mix(project):
             raise AudioMixError(f"sfx[{i}] يجب أن يكون كائنًا")
         path = _asset(project, item.get("src"), f"sfx[{i}].src")
         try:
-            at = float(item.get("at", 0))
-        except (TypeError, ValueError):
-            raise AudioMixError(f"sfx[{i}].at يجب أن يكون رقمًا بالثواني")
-        if not math.isfinite(at) or at < 0:
-            raise AudioMixError(f"sfx[{i}].at يجب ألا يكون سالبًا")
+            at = resolve_cue(item.get("at", 0), project.lines, project.timing()["segments"])
+        except (TypeError, ValueError, IndexError) as e:
+            raise AudioMixError(f"sfx[{i}].at: {e}")
         gain = _gain(item.get("gain"), 0.7, f"sfx[{i}].gain")
         inputs.append(path)
         idx = 2 + len(inputs) - 1
