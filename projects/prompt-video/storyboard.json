@@ -17,7 +17,8 @@
       "lang": "ar"
     },
     "audio_speed": 1,
-    "audio_design": false
+    "audio_design": false,
+    "narration_profile": "reference-supertonic-m5-v1"
   },
   "audio": "voice.wav",
   "script": "script.txt",
