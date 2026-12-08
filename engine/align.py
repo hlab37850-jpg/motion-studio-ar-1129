@@ -2,6 +2,7 @@
 import difflib
 import json
 import re
+import subprocess
 from pathlib import Path
 
 def _norm(word):
@@ -79,7 +80,14 @@ def align_project(project_dir, model_size=None):
     model_size = model_size or cfg.get("model", "tiny")
     language = cfg.get("language", p.meta.get("lang", "ar"))
     model = WhisperModel(model_size, device="cpu", compute_type="int8", cpu_threads=4, num_workers=1)
-    segments, _info = model.transcribe(str(p.audio), language=language, word_timestamps=True, vad_filter=False)
+    import numpy as np
+    decoded = subprocess.run(["ffmpeg", "-hide_banner", "-loglevel", "error", "-i", str(p.audio), "-vn",
+                              "-ac", "1", "-ar", "16000", "-f", "f32le", "-acodec", "pcm_f32le", "pipe:1"],
+                             capture_output=True, check=True).stdout
+    audio = np.frombuffer(decoded, dtype=np.float32)
+    if audio.size == 0:
+        raise ProjectError("تعذر فك ملف الصوت لمحاذاة الكلمات")
+    segments, _info = model.transcribe(audio, language=language, word_timestamps=True, vad_filter=False)
     observed = []
     for segment in segments:
         for word in (segment.words or []):

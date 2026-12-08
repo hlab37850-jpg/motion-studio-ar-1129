@@ -63,7 +63,7 @@ jobs:
       - name: Align spoken words when configured (free local CPU model)
         run: |
           if python -m engine.cli align-needed "${{ matrix.project }}"; then
-            pip install 'faster-whisper==1.2.1' 'av==14.4.0'
+            pip install 'faster-whisper==1.2.1'
             python -m engine.cli align "${{ matrix.project }}" --model tiny
           fi
       - name: Generate semantic SVG illustrations
