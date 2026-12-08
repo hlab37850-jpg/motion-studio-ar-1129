@@ -5,7 +5,7 @@ from pathlib import Path
 PRESETS = {
     "electronic-pulse": {"tones":[110,164.81,220,329.63,440],"tremolo":0.32,"noise":0.50,"chime":880,"lowpass":3200},
     "cinematic-brand": {"tones":[82.41,123.47,164.81,246.94,392],"tremolo":0.12,"noise":0.30,"chime":659.25,"lowpass":4200},
-    "warm-documentary": {"tones":[73.42,110,146.83,196,293.66],"tremolo":0.07,"noise":0.18,"chime":523.25,"lowpass":2200},
+    "warm-documentary": {"tones":[73.42,110,146.83,196,293.66],"tremolo":0.10,"noise":0.18,"chime":523.25,"lowpass":2200},
     "soft-focus": {"tones":[130.81,196,261.63,329.63,392],"tremolo":0.16,"noise":0.22,"chime":783.99,"lowpass":3000},
 }
 
