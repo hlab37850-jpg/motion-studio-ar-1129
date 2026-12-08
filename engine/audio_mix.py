@@ -1,7 +1,6 @@
-"""Mix narration with a quiet, constant-level music bed and timed effects."""
+"""Transparent narration-first mix; no dynamic gain control or pumping."""
 from pathlib import Path
 import math
-import re
 import subprocess
 from .project import ProjectError
 
@@ -28,16 +27,6 @@ def _gain(value, default, label):
         raise AudioMixError(f"{label}: القيمة يجب أن تكون بين 0 و2")
     return n
 
-def _has_signal(paths):
-    """Avoid loudnorm NaN on all-silent inputs while still mastering real audio."""
-    for path in paths:
-        result = subprocess.run(["ffmpeg", "-hide_banner", "-i", str(path), "-vn", "-af", "volumedetect", "-f", "null", "-"],
-                                capture_output=True, text=True)
-        match = re.search(r"max_volume:\s*(-?[\d.]+)\s*dB", result.stderr)
-        if match and float(match.group(1)) > -55.0:
-            return True
-    return False
-
 def build_audio_mix(project):
     """Return (extra_input_paths, filter_complex, output_label), or None."""
     cfg = project.sb.get("audio_mix")
@@ -47,44 +36,22 @@ def build_audio_mix(project):
         raise AudioMixError("audio_mix يحتاج إلى ملف تعليق صوتي موجود")
     if not isinstance(cfg, dict):
         raise AudioMixError("audio_mix يجب أن يكون كائنًا")
-    from .timeline import resolve_cue, load_word_timing
     inputs = []
+    chains = ["[1:a]aresample=48000,aformat=sample_fmts=fltp:channel_layouts=stereo[narration]"]
+    base = "narration"
     music = cfg.get("music")
-    # Per-sentence TTS mastering is already applied; do not add makeup gain again.
-    voice_chain = (
-        "aresample=48000,aformat=sample_fmts=fltp:channel_layouts=stereo,"
-        "alimiter=limit=0.93:attack=5:release=80"
-    )
-    chains = [f"[1:a]{voice_chain}[narr_mix]"]
-    base = "narr_mix"
     if music:
         path = _asset(project, music, "audio_mix.music")
-        gain = _gain(cfg.get("music_gain"), 0.18, "music_gain")
+        gain = _gain(cfg.get("music_gain"), 0.08, "music_gain")
         inputs.append(path)
         chains.append(f"[2:a]aresample=48000,volume={gain:.4f}[music]")
-        # Constant low-level music bed: no sidechain pumping or voice gain modulation.
-        chains.append("[narr_mix][music]amix=inputs=2:duration=first:dropout_transition=0:normalize=0[base]")
-        base = "base"
+        chains.append("[narration][music]amix=inputs=2:duration=first:dropout_transition=0:normalize=0[mixbed]")
+        base = "mixbed"
     sfx = cfg.get("sfx", [])
     if not isinstance(sfx, list):
         raise AudioMixError("audio_mix.sfx يجب أن تكون قائمة")
-    for i, item in enumerate(sfx):
-        if not isinstance(item, dict):
-            raise AudioMixError(f"sfx[{i}] يجب أن يكون كائنًا")
-        path = _asset(project, item.get("src"), f"sfx[{i}].src")
-        try:
-            timing = project.timing()
-            explicit = load_word_timing(project.dir, project.lines, timing["segments"])
-            at = resolve_cue(item.get("at", 0), project.lines, timing["segments"], explicit["lines"] if explicit else None)
-        except (TypeError, ValueError, IndexError) as e:
-            raise AudioMixError(f"sfx[{i}].at: {e}")
-        gain = _gain(item.get("gain"), 0.7, f"sfx[{i}].gain")
-        inputs.append(path)
-        idx = 2 + len(inputs) - 1
-        delay = int(round(at * 1000))
-        chains.append(f"[{idx}:a]aresample=48000,volume={gain:.4f},adelay={delay}|{delay}[sfx{i}]")
-        chains.append(f"[{base}][sfx{i}]amix=inputs=2:duration=first:dropout_transition=0[mix{i}]")
-        base = f"mix{i}"
-    # Avoid programme-level loudnorm: lead/gap/tail silence can skew narration level.
-    chains.append(f"[{base}]alimiter=limit=0.93:attack=5:release=80[aout]")
+    if sfx:
+        # Effects can mask words and are deliberately rejected in the stable narration profile.
+        raise AudioMixError("المؤثرات الصوتية معطلة في ملف الصوت المستقر؛ احذف audio_mix.sfx")
+    chains.append(f"[{base}]anull[aout]")
     return inputs, ";".join(chains), "[aout]"
