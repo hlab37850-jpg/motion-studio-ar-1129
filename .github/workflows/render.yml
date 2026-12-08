@@ -102,6 +102,8 @@ jobs:
             pip install 'faster-whisper==1.2.1'
             python -m engine.cli align "${{ matrix.project }}" --model small
           fi
+      - name: Assign project Creative DNA (art direction + uniqueness audit)
+        run: python -m engine.cli creative-dna "${{ matrix.project }}"
       - name: Generate semantic SVG illustrations
         run: python -m engine.cli visuals "${{ matrix.project }}"
       - name: Generate original ambient music and timed SFX
