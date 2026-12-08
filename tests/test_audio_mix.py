@@ -15,6 +15,15 @@ class AudioMixTests(unittest.TestCase):
             "sfx": [{"src": "whoosh.wav", "at": "W1.1", "gain": 0.6}]
         }})
 
+    def test_voice_only_graph_has_no_unused_sidechain_output(self):
+        self.p.sb["audio_mix"] = {"normalize": True}
+        inputs, graph, label = build_audio_mix(self.p)
+        self.assertEqual(inputs, [])
+        self.assertEqual(label, "[aout]")
+        self.assertNotIn("asplit=2", graph)
+        self.assertNotIn("narr_sc", graph)
+        self.assertIn("anull[narr_mix]", graph)
+
     def test_music_ducking_and_sfx_graph(self):
         inputs, graph, label = build_audio_mix(self.p)
         self.assertEqual([x.name for x in inputs], ["music.wav", "whoosh.wav"])

@@ -48,11 +48,13 @@ def build_audio_mix(project):
     if not isinstance(cfg, dict):
         raise AudioMixError("audio_mix يجب أن يكون كائنًا")
     from .timeline import resolve_cue, load_word_timing
-    inputs, chains = [], [
-        "[1:a]aresample=48000,aformat=sample_fmts=fltp:channel_layouts=stereo,asplit=2[narr_sc][narr_mix]"
-    ]
-    base = "narr_mix"
+    inputs = []
     music = cfg.get("music")
+    if music:
+        chains = ["[1:a]aresample=48000,aformat=sample_fmts=fltp:channel_layouts=stereo,asplit=2[narr_sc][narr_mix]"]
+    else:
+        chains = ["[1:a]aresample=48000,aformat=sample_fmts=fltp:channel_layouts=stereo,anull[narr_mix]"]
+    base = "narr_mix"
     if music:
         path = _asset(project, music, "audio_mix.music")
         gain = _gain(cfg.get("music_gain"), 0.18, "music_gain")
