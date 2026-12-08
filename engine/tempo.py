@@ -15,6 +15,34 @@ def _duration(path):
     return float(result.stdout.strip())
 
 
+def change_tempo(audio_path, speed):
+    """Standalone tempo conversion helper retained for callers and regression tests."""
+    path = Path(audio_path)
+    speed = float(speed)
+    if not 0.85 <= speed <= 1.25:
+        raise ValueError("audio_speed يجب أن يكون بين 0.85 و1.25")
+    if path.suffix.lower() != ".wav":
+        raise ValueError("تعديل السرعة الحالي يتطلب ملف WAV")
+    before = _duration(path)
+    if abs(speed - 1.0) < 0.0001:
+        return {"changed": False, "speed": 1.0, "before": before, "after": before}
+    temp = path.with_name(path.stem + ".tempo.tmp.wav")
+    try:
+        subprocess.run(
+            ["ffmpeg", "-hide_banner", "-loglevel", "error", "-y", "-i", str(path),
+             "-vn", "-filter:a", f"atempo={speed:.4f}", "-c:a", "pcm_s16le", str(temp)],
+            check=True, capture_output=True
+        )
+        after = _duration(temp)
+        expected = before / speed
+        if after <= 0 or abs(after - expected) > max(0.15, expected * 0.02):
+            raise RuntimeError(f"مدة الصوت غير متوقعة: {after:.3f}s، المتوقع {expected:.3f}s")
+        os.replace(temp, path)
+        return {"changed": True, "speed": speed, "before": before, "after": after}
+    finally:
+        temp.unlink(missing_ok=True)
+
+
 def _read_timing(path):
     try:
         data = json.loads(path.read_text(encoding="utf-8"))
