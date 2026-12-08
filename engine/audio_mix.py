@@ -35,7 +35,7 @@ def build_audio_mix(project):
         raise AudioMixError("audio_mix يحتاج إلى ملف تعليق صوتي موجود")
     if not isinstance(cfg, dict):
         raise AudioMixError("audio_mix يجب أن يكون كائنًا")
-    from .timeline import resolve_cue, load_word_timing
+    from .timeline import resolve_cue, load_word_timing, load_word_timing
     inputs, chains = [], [
         "[1:a]aresample=48000,aformat=sample_fmts=fltp:channel_layouts=stereo,asplit=2[narr_sc][narr_mix]"
     ]
@@ -80,6 +80,9 @@ def build_audio_mix(project):
         chains.append(f"[{base}][sfx{i}]amix=inputs=2:duration=first:dropout_transition=0[mix{i}]")
         base = f"mix{i}"
     if cfg.get("normalize", True):
+        chains.append(f"[{base}]loudnorm=I=-16:TP=-1.5:LRA=11[aout]")
+    else:
+        if cfg.get("normalize", True):
         chains.append(f"[{base}]loudnorm=I=-16:TP=-1.5:LRA=11[aout]")
     else:
         chains.append(f"[{base}]anull[aout]")

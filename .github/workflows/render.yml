@@ -54,6 +54,8 @@ jobs:
             pip install supertonic
             python -m engine.cli tts "${{ matrix.project }}"
           fi
+      - name: Generate semantic SVG illustrations
+        run: python -m engine.cli visuals "${{ matrix.project }}"
       - name: Validate
         run: python -m engine.cli validate "${{ matrix.project }}"
       - name: Preview (strict layout lint + contact sheet)
@@ -72,7 +74,7 @@ jobs:
           P="${{ matrix.project }}"
           TAG="video-$(basename "$P")-${{ github.run_number }}"
           FILES=""
-          for f in "$P/build/video.mp4" "$P/voice.wav" "$P/timing.json" "$P/build/preview/sheet.jpg" "$P/build/preview.txt" "$P/build/verify.txt"; do
+          for f in "$P/build/video.mp4" "$P/voice.wav" "$P/timing.json" "$P/build/preview/sheet.jpg" "$P/build/preview.txt" "$P/build/verify.txt" "$P/build/thumbnail.jpg" "$P/build/metadata.json" "$P/build/quality-report.json"; do
             [ -f "$f" ] && FILES="$FILES $f"
           done
           [ -n "$FILES" ] && gh release create "$TAG" $FILES --title "$TAG" --notes "render of $P (run ${{ github.run_id }})"
