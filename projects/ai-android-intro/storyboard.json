@@ -4,7 +4,12 @@
   "format": "9:16",
   "theme": "advertising",
   "lang": "ar",
-  "fps": 30
+  "fps": 30,
+  "word_alignment": {
+   "engine": "faster-whisper",
+   "model": "tiny",
+   "language": "ar"
+  }
  },
  "audio": "voice.wav",
  "script": "script.txt",
