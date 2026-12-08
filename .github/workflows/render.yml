@@ -56,14 +56,16 @@ jobs:
           fi
       - name: Validate
         run: python -m engine.cli validate "${{ matrix.project }}"
-      - name: Preview (layout lint + contact sheet)
-        run: python -m engine.cli preview "${{ matrix.project }}" | tee "${{ matrix.project }}/build/preview.txt" || true
+      - name: Preview (strict layout lint + contact sheet)
+        run: |
+          set -o pipefail
+          python -m engine.cli preview "${{ matrix.project }}" --strict | tee "${{ matrix.project }}/build/preview.txt"
       - name: Render
         run: python -m engine.cli render "${{ matrix.project }}" --workers 4 --scale "${{ inputs.scale || '1' }}"
       - name: Verify
         run: python -m engine.cli verify "${{ matrix.project }}" --scale "${{ inputs.scale || '1' }}" | tee "${{ matrix.project }}/build/verify.txt"
       - name: Publish to GitHub Release (does not use Actions storage quota)
-        if: always()
+        if: success()
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
