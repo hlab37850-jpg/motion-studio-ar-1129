@@ -93,7 +93,7 @@ def _balance_segment(src, dst):
         "ffmpeg", "-hide_banner", "-i", str(src), "-vn",
         "-af", "volumedetect", "-f", "null", "-"
     ], capture_output=True, text=True)
-    match = re.search(r"mean_volume:\\s*(-?[\\d.]+)\\s*dB", measured.stderr)
+    match = re.search(r"mean_volume:\s*(-?[\d.]+)\s*dB", measured.stderr)
     if not match:
         raise ProjectError(f"تعذر قياس مستوى الجملة الصوتية: {src}")
     mean_db = float(match.group(1))
