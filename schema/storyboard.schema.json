@@ -125,6 +125,35 @@
               "type": "boolean"
             }
           }
+        },
+        "word_alignment": {
+          "oneOf": [
+            {
+              "type": "boolean"
+            },
+            {
+              "type": "string"
+            },
+            {
+              "type": "object",
+              "properties": {
+                "engine": {
+                  "const": "faster-whisper"
+                },
+                "model": {
+                  "type": "string",
+                  "default": "tiny"
+                },
+                "language": {
+                  "type": "string",
+                  "default": "ar"
+                },
+                "regenerate": {
+                  "type": "boolean"
+                }
+              }
+            }
+          ]
         }
       }
     },
