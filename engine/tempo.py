@@ -105,7 +105,7 @@ def adjust_project_audio(project_dir):
             timing["audio_size"] = audio.stat().st_size
             timing.pop("tempo", None)
             _write_timing(timing_path, timing)
-            return {"changed": True, "speed": 1.0, "after": source_duration, "restored": True}
+            return {"changed": True, "speed": 1.0, "before": source_duration, "after": source_duration, "restored": True}
 
         # Every speed render starts from the pristine WAV, never from a previous atempo result.
         source = audio.with_name(audio.stem + ".source.tmp.wav")
