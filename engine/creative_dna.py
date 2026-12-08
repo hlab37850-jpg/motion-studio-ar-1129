@@ -78,7 +78,7 @@ def apply_creative_dna(project_dir):
     meta["colors"] = dict(profile["palette"])
     meta["creative_dna"] = profile
     if "audio_design" not in meta:
-        meta["audio_design"] = True
+        meta["audio_design"] = False
     (project.dir/"creative_profile.json").write_text(json.dumps(profile,ensure_ascii=False,indent=2)+"\n",encoding="utf-8")
     (project.dir/"storyboard.json").write_text(json.dumps(project.sb,ensure_ascii=False,indent=2)+"\n",encoding="utf-8")
     audit = audit_project(project.dir, profile)
