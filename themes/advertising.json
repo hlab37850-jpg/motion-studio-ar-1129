@@ -1,0 +1,32 @@
+{
+  "name": "advertising",
+  "font": "'Noto Sans Arabic','Cairo','Tajawal','DejaVu Sans',sans-serif",
+  "mono": "'DejaVu Sans Mono','Noto Sans Mono',monospace",
+  "colors": {
+    "bg1": "#201044",
+    "bg2": "#32136A",
+    "bg3": "#110A2A",
+    "c1": "#8D78FF",
+    "c2": "#35E0C1",
+    "c3": "#FFCB57",
+    "c4": "#FF5B8A",
+    "tx": "#FFFFFF",
+    "mu": "#B9B0E8",
+    "ink": "#160D2D",
+    "card1": "#3B2875",
+    "card2": "#26184F",
+    "phone1": "#5142A8",
+    "phone2": "#1A103E",
+    "scr1": "#130D2E",
+    "scr2": "#24174F",
+    "orb2": "#704BE0",
+    "capbg": "rgba(15,8,34,.78)",
+    "dot": "#FFFFFF"
+  },
+  "accents": [
+    "c1",
+    "c2",
+    "c3",
+    "c4"
+  ]
+}

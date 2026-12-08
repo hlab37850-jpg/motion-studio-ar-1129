@@ -1,0 +1,32 @@
+{
+  "name": "education",
+  "font": "'Noto Sans Arabic','Cairo','Tajawal','DejaVu Sans',sans-serif",
+  "mono": "'DejaVu Sans Mono','Noto Sans Mono',monospace",
+  "colors": {
+    "bg1": "#F3F8F7",
+    "bg2": "#E4F2EF",
+    "bg3": "#D4E8E3",
+    "c1": "#277DA1",
+    "c2": "#43AA8B",
+    "c3": "#F9C74F",
+    "c4": "#F94144",
+    "tx": "#18333B",
+    "mu": "#66858A",
+    "ink": "#FFFFFF",
+    "card1": "#FFFFFF",
+    "card2": "#EAF4F1",
+    "phone1": "#277DA1",
+    "phone2": "#17465A",
+    "scr1": "#F8FCFA",
+    "scr2": "#E4F2EF",
+    "orb2": "#277DA1",
+    "capbg": "rgba(255,255,255,.88)",
+    "dot": "#277DA1"
+  },
+  "accents": [
+    "c1",
+    "c2",
+    "c3",
+    "c4"
+  ]
+}

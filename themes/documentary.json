@@ -1,0 +1,32 @@
+{
+  "name": "documentary",
+  "font": "'Noto Sans Arabic','Cairo','Tajawal','DejaVu Sans',sans-serif",
+  "mono": "'DejaVu Sans Mono','Noto Sans Mono',monospace",
+  "colors": {
+    "bg1": "#17212B",
+    "bg2": "#263746",
+    "bg3": "#101820",
+    "c1": "#65B9D5",
+    "c2": "#B4C98C",
+    "c3": "#E5B86B",
+    "c4": "#D97865",
+    "tx": "#F4F1E8",
+    "mu": "#A9B5BA",
+    "ink": "#17212B",
+    "card1": "#304653",
+    "card2": "#202F3B",
+    "phone1": "#445B68",
+    "phone2": "#182630",
+    "scr1": "#101820",
+    "scr2": "#263746",
+    "orb2": "#447F91",
+    "capbg": "rgba(12,20,26,.78)",
+    "dot": "#E9E4D8"
+  },
+  "accents": [
+    "c1",
+    "c2",
+    "c3",
+    "c4"
+  ]
+}
