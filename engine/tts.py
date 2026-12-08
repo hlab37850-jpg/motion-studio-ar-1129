@@ -37,8 +37,17 @@ def prep_text(line, cfg):
         t = re.sub(r"\s*(\.{3,}|\u2026)\s*", "، ", t)
     return re.sub(r"\s+", " ", t).strip()
 
+def _signature(project, cfg):
+    payload = {"lines": project.lines, "engine": cfg["engine"], "voice": cfg["voice"],
+               "speed": cfg["speed"], "rate": cfg["rate"], "pitch": cfg["pitch"],
+               "lang": cfg["lang"], "gap": cfg["gap"], "lead": cfg["lead"],
+               "tail": cfg["tail"], "normalize": cfg["normalize"],
+               "normalizer": "sentence-loudnorm-v2"}
+    return hashlib.sha256(json.dumps(payload, ensure_ascii=False, sort_keys=True).encode()).hexdigest()
+
+
 def needed(project: Project):
-    cfg = project.tts_cfg
+    cfg = config(project)
     if not cfg:
         return False
     f = project.dir / (project.audio_name or "voice.wav")
@@ -51,7 +60,7 @@ def needed(project: Project):
         recorded = json.loads(timing.read_text(encoding="utf-8")).get("tts", {})
     except (OSError, ValueError):
         return True
-    return recorded.get("engine") != cfg.get("engine", "edge") or recorded.get("voice") != cfg.get("voice", "ar-YE-SalehNeural")
+    return recorded.get("signature") != _signature(project, cfg)
 
 def _load_engine():
     try:
@@ -81,7 +90,7 @@ def _balance_segment(src, dst):
     """Normalize each spoken sentence before joining, preventing quiet openings."""
     subprocess.run([
         "ffmpeg", "-y", "-hide_banner", "-loglevel", "error", "-i", str(src),
-        "-af", "loudnorm=I=-19:TP=-2:LRA=7",
+        "-af", "loudnorm=I=-18:TP=-2:LRA=5",
         "-ar", str(SR), "-ac", "1", "-sample_fmt", "s16", str(dst)
     ], check=True)
 
@@ -91,8 +100,10 @@ def _read_pcm(path):
         a = array.array("h"); a.frombytes(w.readframes(w.getnframes()))
     return a
 
-def _trim(a, thr=180, pad=0.075):
+def _trim(a, thr=35, pad=0.16):
     n = len(a)
+    peak = max((abs(x) for x in a), default=0)
+    thr = max(18, min(int(thr), int(peak * 0.0015)))
     s = next((i for i in range(n) if abs(a[i]) > thr), 0)
     e = next((i for i in range(n - 1, -1, -1) if abs(a[i]) > thr), n - 1)
     p = int(pad * SR)
@@ -111,7 +122,7 @@ def synthesize_project(project, overrides=None, factory=None, log=print):
     pcm.extend([0] * int(float(cfg["lead"]) * SR))
     for i, line in enumerate(p.lines, 1):
         text = prep_text(line, cfg)
-        key_data = [engine, text, cfg["voice"], cfg["speed"], cfg.get("rate"), cfg.get("pitch"), cfg["steps"], cfg["lang"]]
+        key_data = ["sentence-loudnorm-v2", engine, text, cfg["voice"], cfg["speed"], cfg.get("rate"), cfg.get("pitch"), cfg["steps"], cfg["lang"]]
         key = hashlib.sha256(json.dumps(key_data, ensure_ascii=False).encode()).hexdigest()[:20]
         norm = cache / f"{key}.wav"
         if not norm.exists():
@@ -142,14 +153,14 @@ def synthesize_project(project, overrides=None, factory=None, log=print):
     with wave.open(str(tmp), "wb") as w:
         w.setnchannels(1); w.setsampwidth(2); w.setframerate(SR); w.writeframes(pcm.tobytes())
     if cfg["normalize"]:
-        subprocess.run(["ffmpeg", "-y", "-loglevel", "error", "-i", str(tmp), "-af", "loudnorm=I=-16:TP=-1.5:LRA=8", "-ar", str(SR), "-ac", "1", "-sample_fmt", "s16", str(out)], check=True)
+        subprocess.run(["ffmpeg", "-y", "-loglevel", "error", "-i", str(tmp), "-af", "alimiter=limit=0.93:attack=5:release=80", "-ar", str(SR), "-ac", "1", "-sample_fmt", "s16", str(out)], check=True)
     else:
         tmp.replace(out)
     tmp.unlink(missing_ok=True)
     from .audio import probe_duration
     dur = probe_duration(out)
     timing_data = {"duration": round(dur, 3), "segments": segs, "method": "tts-exact", "audio_size": out.stat().st_size,
-                   "tts": {k: cfg.get(k) for k in ("engine", "voice", "speed", "rate", "pitch", "lang")}}
+                   "tts": {**{k: cfg.get(k) for k in ("engine", "voice", "speed", "rate", "pitch", "lang")}, "signature": _signature(p, cfg), "normalizer": "sentence-loudnorm-v2"}}
     (p.dir / "timing.json").write_text(json.dumps(timing_data, ensure_ascii=False, indent=1), encoding="utf-8")
     # A one-shot regeneration request is consumed after successful synthesis.
     if p.tts_cfg and p.tts_cfg.get("regenerate"):
