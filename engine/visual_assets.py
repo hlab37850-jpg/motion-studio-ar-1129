@@ -66,7 +66,8 @@ def apply_scene_visuals(project_dir, storyboard):
     out.mkdir(parents=True, exist_ok=True)
     count = 0
     for index, scene in enumerate(storyboard.get("scenes", []), 1):
-        if scene.get("kind") != "big-text":
+        is_big = scene.get("kind") == "big-text"
+        if not is_big and not scene.get("auto_visual"):
             continue
         if any(el.get("type") == "image" and str(el.get("src", "")).startswith("assets/generated/") for el in scene.get("elements", []) if isinstance(el, dict)):
             continue
@@ -84,9 +85,14 @@ def apply_scene_visuals(project_dir, storyboard):
         safe_id = re.sub(r"[^A-Za-z0-9_-]+", "-", str(scene.get("id") or f"scene-{index}")).strip("-") or f"scene-{index}"
         rel = f"assets/generated/{safe_id}-{category}.svg"
         (project_dir / rel).write_text(svg_for(category, colors), encoding="utf-8")
-        scene["icon"] = None
-        scene.setdefault("elements", []).append({"type": "image", "src": rel, "w": 560, "h": 560, "fit": "contain",
-                                                  "y": 15, "at": "S+0.12", "in": "zoom", "dur": 0.8, "out": "fade"})
+        if is_big:
+            scene["icon"] = None
+            image = {"type": "image", "src": rel, "w": 560, "h": 560, "fit": "contain",
+                     "y": 15, "at": "S+0.12", "in": "zoom", "dur": 0.8, "out": "fade"}
+        else:
+            image = {"type": "image", "src": rel, "w": 200, "h": 200, "fit": "contain",
+                     "x": 370, "y": -250, "opacity": 0.82, "at": "S+0.12", "in": "zoom", "dur": 0.8, "out": "fade"}
+        scene.setdefault("elements", []).append(image)
         scene["visual_category"] = category
         count += 1
     return count

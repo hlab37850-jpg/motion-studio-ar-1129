@@ -160,7 +160,7 @@
      "w": 300,
      "h": 92,
      "radius": 30,
-     "x": -364,
+     "x": -300,
      "y": -105,
      "at": "L2+0.5",
      "in": "slide-right",
@@ -214,7 +214,7 @@
      "w": 300,
      "h": 92,
      "radius": 30,
-     "x": -364,
+     "x": -300,
      "y": 185,
      "at": "L2+2.1",
      "in": "slide-right",
@@ -249,7 +249,8 @@
      "zoom": 1.025
     },
     "easing": "io"
-   }
+   },
+   "auto_visual": true
   },
   {
    "id": "build-blocks",
