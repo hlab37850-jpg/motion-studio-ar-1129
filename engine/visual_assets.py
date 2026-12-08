@@ -83,8 +83,11 @@ def apply_scene_visuals(project_dir, storyboard):
             text = " ".join(str(script_path[n - 1]) for n in line_numbers if isinstance(n, int) and 1 <= n <= len(script_path))
         category = category_for(text or scene.get("headline", ""))
         safe_id = re.sub(r"[^A-Za-z0-9_-]+", "-", str(scene.get("id") or f"scene-{index}")).strip("-") or f"scene-{index}"
-        rel = f"assets/generated/{safe_id}-{category}.svg"
-        (project_dir / rel).write_text(svg_for(category, colors), encoding="utf-8")
+        theme_id = re.sub(r"[^A-Za-z0-9_-]+", "-", str(meta.get("theme", "midnight")))
+        rel = f"assets/generated/{safe_id}-{category}-{theme_id}.svg"
+        target = project_dir / rel
+        if not target.exists():
+            target.write_text(svg_for(category, colors), encoding="utf-8")
         if is_big:
             scene["icon"] = None
             image = {"type": "image", "src": rel, "w": 560, "h": 560, "fit": "contain",

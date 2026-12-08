@@ -3,6 +3,7 @@ set -euo pipefail
 
 BIN_DIR="$HOME/.local/bin"
 mkdir -p "$BIN_DIR"
+export PATH="$BIN_DIR:$PATH"
 if command -v ffmpeg >/dev/null 2>&1 && command -v ffprobe >/dev/null 2>&1; then
   ffmpeg -version | head -n 1
   ffprobe -version | head -n 1
