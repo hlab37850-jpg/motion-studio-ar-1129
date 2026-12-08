@@ -61,7 +61,7 @@ def apply_scene_visuals(project_dir, storyboard):
     project_dir = Path(project_dir)
     meta = storyboard.get("meta", {})
     theme_path = Path(__file__).resolve().parents[1] / "themes" / f"{meta.get('theme', 'midnight')}.json"
-    colors = json.loads(theme_path.read_text(encoding="utf-8")).get("colors", {}) if theme_path.exists() else {}
+    colors = json.loads(theme_path.read_text(encoding="utf-8")).get("colors", {}) if theme_path.exists() else {}\n    colors.update(meta.get("colors", {}))
     out = project_dir / "assets" / "generated"
     out.mkdir(parents=True, exist_ok=True)
     count = 0
