@@ -36,9 +36,9 @@ def build_audio_mix(project):
     if not isinstance(cfg, dict):
         raise AudioMixError("audio_mix يجب أن يكون كائنًا")
     inputs, chains = [], [
-        "[1:a]aresample=48000,aformat=sample_fmts=fltp:channel_layouts=stereo[narr]"
+        "[1:a]aresample=48000,aformat=sample_fmts=fltp:channel_layouts=stereo,asplit=2[narr_sc][narr_mix]"
     ]
-    base = "narr"
+    base = "narr_mix"
     music = cfg.get("music")
     if music:
         path = _asset(project, music, "audio_mix.music")
@@ -55,8 +55,8 @@ def build_audio_mix(project):
             raise AudioMixError("duck_ratio يجب أن يكون بين 1 و20")
         if not 1 <= attack <= 2000 or not 20 <= release <= 5000:
             raise AudioMixError("قيم duck_attack_ms/release_ms خارج الحدود")
-        chains.append(f"[music][narr]sidechaincompress=threshold=0.03:ratio={ratio:.3f}:attack={attack}:release={release}[ducked]")
-        chains.append("[narr][ducked]amix=inputs=2:duration=first:dropout_transition=2[base]")
+        chains.append(f"[music][narr_sc]sidechaincompress=threshold=0.03:ratio={ratio:.3f}:attack={attack}:release={release}[ducked]")
+        chains.append("[narr_mix][ducked]amix=inputs=2:duration=first:dropout_transition=2[base]")
         base = "base"
     sfx = cfg.get("sfx", [])
     if not isinstance(sfx, list):
