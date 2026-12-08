@@ -23,7 +23,8 @@
       "tail": 0.65,
       "regenerate": true,
       "lang": "ar"
-    }
+    },
+    "audio_speed": 1.15
   },
   "audio": "voice.wav",
   "script": "script.txt",
@@ -341,7 +342,7 @@
           "children": [
             {
               "type": "icon",
-              "name": "brain",
+              "name": "chip",
               "size": 150,
               "color": "c3",
               "y": -110,
