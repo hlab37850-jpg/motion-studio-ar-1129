@@ -76,7 +76,7 @@ def render(project, out=None, scale=1.0, workers=1, keep_frames=False, limit=Non
         cmd += ["-filter_complex", graph, "-map", "0:v:0", "-map", audio_label]
     elif p.audio:
         # Apply consistent voice dynamics even when a project has no music/SFX mix.
-        cmd += ["-af", "acompressor=threshold=0.08:ratio=2.5:attack=15:release=220:makeup=2,alimiter=limit=0.93,loudnorm=I=-16:TP=-1.5:LRA=8"]
+        cmd += ["-af", "alimiter=limit=0.93:attack=5:release=80"]
     cmd += ["-c:v", "libx264", "-preset", "medium", "-crf", "18", "-pix_fmt", "yuv420p", "-r", str(fps), "-vf", "scale=trunc(iw/2)*2:trunc(ih/2)*2"]
     if p.audio:
         cmd += ["-c:a", "aac", "-b:a", "192k", "-shortest"]
