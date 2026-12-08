@@ -52,11 +52,20 @@ def verify(project, video=None, scale=1.0):
         if timing_path.is_file():
             try:
                 timing_data = json.loads(timing_path.read_text(encoding="utf-8"))
-                for index, pair in enumerate(timing_data.get("segments", []), 1):
+                segments = timing_data.get("segments", [])
+                if "audio_size" in timing_data:
+                    chk("توقيت الصوت يطابق ملف WAV", timing_data["audio_size"] == p.audio.stat().st_size,
+                        f"timing={timing_data['audio_size']} bytes / audio={p.audio.stat().st_size} bytes")
+                if timing_data.get("duration") is not None:
+                    chk("مدة التوقيت تطابق الصوت", abs(float(timing_data["duration"]) - audio_duration) <= 0.15,
+                        f"timing {float(timing_data['duration']):.2f}s / audio {audio_duration:.2f}s")
+                chk("عدد توقيتات الجمل صحيح", len(segments) == len(p.lines),
+                    f"{len(segments)} توقيتًا / {len(p.lines)} جملة")
+                for index, pair in enumerate(segments, 1):
                     if not isinstance(pair, list) or len(pair) != 2:
                         continue
                     start, end = float(pair[0]), float(pair[1])
-                    if end - start < 0.20:
+                    if start < 0 or end <= start or end > audio_duration + 0.05 or end - start < 0.20:
                         continue
                     part = subprocess.run(
                         ["ffmpeg", "-hide_banner", "-nostats", "-ss", f"{start:.3f}", "-i", str(p.audio),
@@ -68,6 +77,10 @@ def verify(project, video=None, scale=1.0):
                         sentence_levels.append({"line": index, "mean_db": round(float(level.group(1)), 2)})
             except (OSError, ValueError, TypeError):
                 warnings.append("تعذر تحليل مستوى التعليق الصوتي لكل جملة.")
+        else:
+            chk("ملف توقيت جمل التعليق موجود", False, "timing.json غير موجود")
+        chk("قياس جميع جمل التعليق", len(sentence_levels) == len(p.lines),
+            f"{len(sentence_levels)} من {len(p.lines)} جملة")
         if len(sentence_levels) >= 2:
             values = [item["mean_db"] for item in sentence_levels]
             spread = max(values) - min(values)
@@ -75,8 +88,6 @@ def verify(project, video=None, scale=1.0):
             chk("توازن مستوى جمل التعليق", spread <= 6.0, f"أكبر فرق بين الجمل {spread:.2f} dB (الحد 6 dB)")
             if spread > 3.5:
                 warnings.append(f"تفاوت مستوى جمل التعليق {spread:.1f} dB؛ راجعها سمعيًا.")
-        else:
-            warnings.append("لم تتوفر توقيتات كافية لقياس توازن الجمل الصوتية منفردة.")
     else:
         chk("المدة", duration > 1, f"{duration:.2f}ث")
     p.build.mkdir(parents=True, exist_ok=True)
