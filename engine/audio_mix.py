@@ -91,10 +91,7 @@ def build_audio_mix(project):
         chains.append(f"[{idx}:a]aresample=48000,volume={gain:.4f},adelay={delay}|{delay}[sfx{i}]")
         chains.append(f"[{base}][sfx{i}]amix=inputs=2:duration=first:dropout_transition=0[mix{i}]")
         base = f"mix{i}"
-    if cfg.get("normalize", True):
-        chains.append(f"[{base}]loudnorm=I=-16:TP=-1.5:LRA=11[aout]")
-    else:
-        if cfg.get("normalize", True) and _has_signal([project.audio, *inputs]):
+    if cfg.get("normalize", True) and _has_signal([project.audio, *inputs]):
         chains.append(f"[{base}]loudnorm=I=-16:TP=-1.5:LRA=11[aout]")
     elif cfg.get("normalize", True):
         chains.append(f"[{base}]alimiter=limit=0.95[aout]")
