@@ -41,8 +41,9 @@ def _signature(project, cfg):
     payload = {"lines": project.lines, "engine": cfg["engine"], "voice": cfg["voice"],
                "speed": cfg["speed"], "rate": cfg["rate"], "pitch": cfg["pitch"],
                "lang": cfg["lang"], "gap": cfg["gap"], "lead": cfg["lead"],
-               "tail": cfg["tail"], "normalize": cfg["normalize"],
-               "normalizer": "sentence-loudnorm-v2"}
+               "tail": cfg["tail"], "steps": cfg["steps"],
+               "diacritics": cfg["diacritics"], "ellipsis": cfg["ellipsis"],
+               "normalize": cfg["normalize"], "normalizer": "static-rms-v3"}
     return hashlib.sha256(json.dumps(payload, ensure_ascii=False, sort_keys=True).encode()).hexdigest()
 
 
@@ -87,10 +88,21 @@ def _norm_wav(src, dst):
     subprocess.run(["ffmpeg", "-y", "-loglevel", "error", "-i", str(src), "-ar", str(SR), "-ac", "1", "-sample_fmt", "s16", str(dst)], check=True)
 
 def _balance_segment(src, dst):
-    """Normalize each spoken sentence before joining, preventing quiet openings."""
+    """Apply fixed RMS gain per sentence; avoid dynamic loudness ramp at speech onset."""
+    measured = subprocess.run([
+        "ffmpeg", "-hide_banner", "-i", str(src), "-vn",
+        "-af", "volumedetect", "-f", "null", "-"
+    ], capture_output=True, text=True)
+    match = re.search(r"mean_volume:\\s*(-?[\\d.]+)\\s*dB", measured.stderr)
+    if not match:
+        raise ProjectError(f"تعذر قياس مستوى الجملة الصوتية: {src}")
+    mean_db = float(match.group(1))
+    if not (-90.0 < mean_db < 0.0):
+        raise ProjectError(f"الجملة الصوتية صامتة أو غير صالحة: {src}")
+    gain_db = max(-18.0, min(18.0, -18.0 - mean_db))
     subprocess.run([
         "ffmpeg", "-y", "-hide_banner", "-loglevel", "error", "-i", str(src),
-        "-af", "loudnorm=I=-18:TP=-2:LRA=5",
+        "-af", f"volume={gain_db:.3f}dB,alimiter=limit=0.93:attack=5:release=80",
         "-ar", str(SR), "-ac", "1", "-sample_fmt", "s16", str(dst)
     ], check=True)
 
@@ -122,7 +134,7 @@ def synthesize_project(project, overrides=None, factory=None, log=print):
     pcm.extend([0] * int(float(cfg["lead"]) * SR))
     for i, line in enumerate(p.lines, 1):
         text = prep_text(line, cfg)
-        key_data = ["sentence-loudnorm-v2", engine, text, cfg["voice"], cfg["speed"], cfg.get("rate"), cfg.get("pitch"), cfg["steps"], cfg["lang"]]
+        key_data = ["static-rms-v3", engine, text, cfg["voice"], cfg["speed"], cfg.get("rate"), cfg.get("pitch"), cfg["steps"], cfg["lang"]]
         key = hashlib.sha256(json.dumps(key_data, ensure_ascii=False).encode()).hexdigest()[:20]
         norm = cache / f"{key}.wav"
         if not norm.exists():
@@ -160,7 +172,7 @@ def synthesize_project(project, overrides=None, factory=None, log=print):
     from .audio import probe_duration
     dur = probe_duration(out)
     timing_data = {"duration": round(dur, 3), "segments": segs, "method": "tts-exact", "audio_size": out.stat().st_size,
-                   "tts": {**{k: cfg.get(k) for k in ("engine", "voice", "speed", "rate", "pitch", "lang")}, "signature": _signature(p, cfg), "normalizer": "sentence-loudnorm-v2"}}
+                   "tts": {**{k: cfg.get(k) for k in ("engine", "voice", "speed", "rate", "pitch", "lang")}, "signature": _signature(p, cfg), "normalizer": "static-rms-v3"}}
     (p.dir / "timing.json").write_text(json.dumps(timing_data, ensure_ascii=False, indent=1), encoding="utf-8")
     # A one-shot regeneration request is consumed after successful synthesis.
     if p.tts_cfg and p.tts_cfg.get("regenerate"):
