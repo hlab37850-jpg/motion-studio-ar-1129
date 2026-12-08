@@ -36,6 +36,18 @@ def align_line(line, start, end, observed):
                     a, b = max(start, min(end, observed[j][1])), max(start, min(end, observed[j][2]))
                     if b > a:
                         mapped[i] = [a, b]
+    # Reserve a small positive interval for every unmatched token before accepting an anchor.
+    previous_index, previous_end = -1, start
+    for i in sorted(list(mapped)):
+        a, b = mapped[i]
+        missing_before = i - previous_index - 1
+        a = max(a, previous_end + missing_before * .005, start + i * .005)
+        b = min(b, end - (len(expected) - i - 1) * .005)
+        if b - a < .005:
+            del mapped[i]
+        else:
+            mapped[i] = [a, b]
+            previous_index, previous_end = i, b
     anchors = sorted((i, pair) for i, pair in mapped.items() if pair[1] > pair[0])
     rows = [None] * len(expected)
     for i, pair in anchors:
@@ -58,10 +70,21 @@ def align_line(line, start, end, observed):
     previous = start
     for i, row in enumerate(rows):
         if row is None:
-            row = [previous, min(end, previous + .01)]
+            row = [previous, min(end, previous + .005)]
         a, z = row
         a = max(start, previous, a)
         z = min(end, max(a + .005, z))
+        if z <= a:
+            weights = [len(x) + .6 for x in expected]
+            total = sum(weights)
+            cursor = start
+            fallback = []
+            for weight in weights:
+                nxt = cursor + (end - start) * weight / total
+                fallback.append([round(cursor, 4), round(nxt, 4)])
+                cursor = nxt
+            fallback[-1][1] = round(end, 4)
+            return fallback, 0
         rows[i] = [round(a, 4), round(z, 4)]
         previous = z
     return rows, len(anchors)

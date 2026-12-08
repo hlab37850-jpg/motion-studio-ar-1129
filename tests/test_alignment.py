@@ -29,6 +29,15 @@ class AlignmentTests(unittest.TestCase):
         self.assertLess(rows[1][0], rows[1][1])
         self.assertLessEqual(rows[1][1], 1.0)
 
+    def test_long_asr_word_leaves_time_for_unmatched_script_words(self):
+        rows, matched = align_line("one two three four", 0.0, 1.0, [
+            ("one", 0.1, 1.2)
+        ])
+        self.assertEqual(matched, 1)
+        self.assertEqual(len(rows), 4)
+        self.assertTrue(all(0 <= x[0] < x[1] <= 1.0 for x in rows))
+        self.assertTrue(all(rows[i][1] <= rows[i+1][0] + .001 for i in range(3)))
+
     def test_no_asr_words_falls_back_to_estimated_intervals(self):
         rows, matched = align_line("hello world", 2.0, 4.0, [])
         self.assertEqual(matched, 0)
