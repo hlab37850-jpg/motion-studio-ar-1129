@@ -73,7 +73,8 @@ def apply_creative_dna(project_dir):
     for key in ("theme","palette","typography","motion","pacing","sound"):
         if key in overrides:
             profile[key] = overrides[key]
-    profile["fingerprint"] = hashlib.sha256(json.dumps({k:v for k,v in profile.items() if k not in ("seed","fingerprint")},sort_keys=True).encode()).hexdigest()[:16]\n    meta["theme"] = profile["theme"]
+    profile["fingerprint"] = hashlib.sha256(json.dumps({k:v for k,v in profile.items() if k not in ("seed","fingerprint")},sort_keys=True).encode()).hexdigest()[:16]
+    meta["theme"] = profile["theme"]
     meta["colors"] = dict(profile["palette"])
     meta["creative_dna"] = profile
     if "audio_design" not in meta:
