@@ -1,4 +1,5 @@
 name: CI
+# Narration mastering regression suite is part of the normal CI gate.
 on: [push, pull_request]
 jobs:
   test:
