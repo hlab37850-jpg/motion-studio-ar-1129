@@ -52,6 +52,10 @@ class RenderTests(unittest.TestCase):
         self.assertEqual(r.returncode, 0, r.stdout + r.stderr)
     def _smoke(self, fmt, theme):
         d = make_project(Path(tempfile.mkdtemp()) / "p", fmt, theme)
+        sbf = d / "storyboard.json"
+        sb = json.loads(sbf.read_text(encoding="utf-8"))
+        sb["scenes"][0]["camera"] = {"from": {"x": 0, "y": 0, "zoom": 1}, "to": {"x": 12, "y": -6, "zoom": 1.04}, "easing": "io"}
+        sbf.write_text(json.dumps(sb, ensure_ascii=False), encoding="utf-8")
         out = subprocess.run([sys.executable, "-m", "engine.cli", "render", str(d), "--scale", "0.25", "--limit", "2"], cwd=ROOT, capture_output=True, text=True)
         self.assertEqual(out.returncode, 0, out.stdout + out.stderr)
         self.assertTrue((d / "build/video.mp4").exists())
