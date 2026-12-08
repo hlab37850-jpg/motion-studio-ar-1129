@@ -1,5 +1,6 @@
 """Optional free CPU word-timestamp alignment using faster-whisper ASR."""
 import difflib
+import hashlib
 import json
 import re
 import subprocess
@@ -103,9 +104,12 @@ def align_project(project_dir, model_size=None):
         total += len(_tokens(line))
     ratio = matched / max(1, total)
     confidence = "high" if ratio >= .8 else ("medium" if ratio >= .55 else "low")
+    script_digest = hashlib.sha256("\n".join(p.lines).encode("utf-8")).hexdigest()
+    audio_digest = hashlib.sha256(p.audio.read_bytes()).hexdigest()
     payload = {"method": "faster-whisper-word-timestamps", "engine": "faster-whisper",
                "model": model_size, "language": language, "confidence": confidence,
-               "match_ratio": round(ratio, 3), "lines": line_rows}
+               "match_ratio": round(ratio, 3), "script_sha256": script_digest,
+               "audio_sha256": audio_digest, "lines": line_rows}
     path = Path(project_dir) / "word_timing.json"
     path.write_text(json.dumps(payload, ensure_ascii=False, indent=2), encoding="utf-8")
     return {"path": str(path), "words": total, "matched": matched, "confidence": confidence, "match_ratio": ratio}
@@ -119,4 +123,15 @@ def alignment_needed(project_dir):
         return False
     if isinstance(cfg, dict) and cfg.get("regenerate"):
         return True
-    return not (p / "word_timing.json").exists()
+    sidecar = p / "word_timing.json"
+    if not sidecar.exists():
+        return True
+    try:
+        from .project import Project
+        project = Project(project_dir)
+        payload = json.loads(sidecar.read_text(encoding="utf-8"))
+        script_digest = hashlib.sha256("\n".join(project.lines).encode("utf-8")).hexdigest()
+        audio_digest = hashlib.sha256(project.audio.read_bytes()).hexdigest() if project.audio else ""
+        return payload.get("script_sha256") != script_digest or payload.get("audio_sha256") != audio_digest
+    except Exception:
+        return True

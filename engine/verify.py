@@ -73,11 +73,27 @@ def verify(project, video=None, scale=1.0):
     thumb_time = max(0.0, min(duration - .05, duration * .38))
     subprocess.run(["ffmpeg", "-y", "-loglevel", "error", "-ss", f"{thumb_time:.3f}", "-i", str(v),
                     "-frames:v", "1", "-q:v", "2", str(thumbnail)], check=True)
-    report = {"status": "passed" if ok else "failed", "video": str(v), "duration_seconds": round(duration, 3), "checks": res}
+    warnings = []
+    alignment = None
+    word_path = p.dir / "word_timing.json"
+    if p.meta.get("word_alignment"):
+        if not word_path.is_file():
+            chk("ملف توقيت الكلمات", False, "word_timing.json غير موجود رغم تفعيل المحاذاة")
+        else:
+            alignment = json.loads(word_path.read_text(encoding="utf-8"))
+            ratio = float(alignment.get("match_ratio", 1.0))
+            chk("سلامة توقيت الكلمات", isinstance(alignment.get("lines"), list) and len(alignment["lines"]) == len(p.lines),
+                f"طريقة {alignment.get('method', 'unknown')}")
+            if ratio < .55:
+                warnings.append(f"نسبة تطابق التعرف الصوتي منخفضة: {ratio:.1%}")
+    report = {"status": "passed" if ok else "failed", "video": str(v), "duration_seconds": round(duration, 3),
+              "checks": res, "warnings": warnings, "word_alignment": alignment}
     (p.build / "quality-report.json").write_text(json.dumps(report, ensure_ascii=False, indent=2), encoding="utf-8")
     metadata = {"title": p.meta.get("title", p.dir.name), "format": p.format, "width": vs["width"], "height": vs["height"],
                 "fps": fps, "duration_seconds": round(duration, 3), "video_codec": vs.get("codec_name"),
                 "audio_codec": au.get("codec_name") if au else None, "video_bytes": v.stat().st_size,
-                "thumbnail": thumbnail.name, "quality_status": report["status"]}
+                "thumbnail": thumbnail.name, "quality_status": report["status"],
+                "word_alignment": ({"confidence": alignment.get("confidence"), "match_ratio": alignment.get("match_ratio"),
+                                    "engine": alignment.get("engine"), "model": alignment.get("model")} if alignment else None)}
     (p.build / "metadata.json").write_text(json.dumps(metadata, ensure_ascii=False, indent=2), encoding="utf-8")
     return ok, [("✅" if x["passed"] else "❌", x["name"], x["detail"]) for x in res]
