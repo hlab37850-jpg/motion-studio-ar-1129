@@ -33,7 +33,7 @@ def _has_signal(paths):
     for path in paths:
         result = subprocess.run(["ffmpeg", "-hide_banner", "-i", str(path), "-vn", "-af", "volumedetect", "-f", "null", "-"],
                                 capture_output=True, text=True)
-        match = re.search(r"max_volume:\s*(-?[\\d.]+)\\s*dB", result.stderr)
+        match = re.search(r"max_volume:\s*(-?[\d.]+)\s*dB", result.stderr)
         if match and float(match.group(1)) > -55.0:
             return True
     return False
@@ -47,7 +47,7 @@ def build_audio_mix(project):
         raise AudioMixError("audio_mix يحتاج إلى ملف تعليق صوتي موجود")
     if not isinstance(cfg, dict):
         raise AudioMixError("audio_mix يجب أن يكون كائنًا")
-    from .timeline import resolve_cue, load_word_timing, load_word_timing
+    from .timeline import resolve_cue, load_word_timing
     inputs, chains = [], [
         "[1:a]aresample=48000,aformat=sample_fmts=fltp:channel_layouts=stereo,asplit=2[narr_sc][narr_mix]"
     ]
