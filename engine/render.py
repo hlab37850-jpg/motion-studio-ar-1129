@@ -64,8 +64,16 @@ def render(project, out=None, scale=1.0, workers=1, keep_frames=False, limit=Non
     if got != n:
         raise RuntimeError(f"عدد الإطارات المنتجة {got} ≠ المتوقع {n}")
     cmd = ["ffmpeg", "-y", "-hide_banner", "-loglevel", "error", "-framerate", str(fps), "-i", f"{outdir}/f%05d.jpg"]
+    mix = None
     if p.audio:
         cmd += ["-i", str(p.audio)]
+        from .audio_mix import build_audio_mix
+        mix = build_audio_mix(p)
+    if mix:
+        extra_inputs, graph, audio_label = mix
+        for audio_path in extra_inputs:
+            cmd += ["-i", str(audio_path)]
+        cmd += ["-filter_complex", graph, "-map", "0:v:0", "-map", audio_label]
     cmd += ["-c:v", "libx264", "-preset", "medium", "-crf", "18", "-pix_fmt", "yuv420p", "-r", str(fps), "-vf", "scale=trunc(iw/2)*2:trunc(ih/2)*2"]
     if p.audio:
         cmd += ["-c:a", "aac", "-b:a", "192k", "-shortest"]
