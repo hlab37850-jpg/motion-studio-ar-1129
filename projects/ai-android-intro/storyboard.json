@@ -1,8 +1,8 @@
 {
  "meta": {
-  "title": "AI Android intro",
+  "title": "AI Android — Cinematic Upgrade",
   "format": "9:16",
-  "theme": "midnight",
+  "theme": "advertising",
   "lang": "ar",
   "fps": 30
  },
@@ -1967,5 +1967,8 @@
     "easing": "io"
    }
   }
- ]
+ ],
+ "audio_mix": {
+  "normalize": true
+ }
 }
