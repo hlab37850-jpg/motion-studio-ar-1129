@@ -46,7 +46,7 @@ def verify(project, video=None, scale=1.0):
             chk("الصوت غير صامت", peak > -48.0, f"{peak:.1f} dBFS")
         else:
             chk("قياس مستوى الصوت", False, "تعذر استخراج max_volume من FFmpeg")
-        # Measure each spoken sentence from the clean source narration, excluding music and silence.
+        # Measure each spoken sentence in the final encoded MP4, not the pre-mix WAV.
         timing_path = p.dir / "timing.json"
         sentence_levels = []
         if timing_path.is_file():
@@ -68,7 +68,7 @@ def verify(project, video=None, scale=1.0):
                     if start < 0 or end <= start or end > audio_duration + 0.05 or end - start < 0.20:
                         continue
                     part = subprocess.run(
-                        ["ffmpeg", "-hide_banner", "-nostats", "-ss", f"{start:.3f}", "-i", str(p.audio),
+                        ["ffmpeg", "-hide_banner", "-nostats", "-ss", f"{start:.3f}", "-i", str(v),
                          "-t", f"{end-start:.3f}", "-vn", "-af", "volumedetect", "-f", "null", "-"],
                         capture_output=True, text=True
                     )
@@ -79,6 +79,18 @@ def verify(project, video=None, scale=1.0):
                 warnings.append("تعذر تحليل مستوى التعليق الصوتي لكل جملة.")
         else:
             chk("ملف توقيت جمل التعليق موجود", False, "timing.json غير موجود")
+        if sentence_levels:
+            first_start, first_end = map(float, segments[0])
+            first_window = min(1.5, first_end - first_start)
+            first_check = subprocess.run(
+                ["ffmpeg", "-hide_banner", "-nostats", "-ss", f"{first_start:.3f}", "-i", str(v),
+                 "-t", f"{first_window:.3f}", "-vn", "-af", "volumedetect", "-f", "null", "-"],
+                capture_output=True, text=True
+            )
+            first_mean = re.search(r"mean_volume:\\s*(-?[\\d.]+)\\s*dB", first_check.stderr)
+            chk("وضوح بداية التعليق في الفيديو النهائي",
+                bool(first_mean) and float(first_mean.group(1)) > -35.0,
+                f"متوسط أول نافذة كلام {float(first_mean.group(1)):.1f} dBFS" if first_mean else "تعذر قياس بداية التعليق")
         chk("قياس جميع جمل التعليق", len(sentence_levels) == len(p.lines),
             f"{len(sentence_levels)} من {len(p.lines)} جملة")
         if len(sentence_levels) >= 2:
