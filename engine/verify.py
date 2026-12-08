@@ -89,11 +89,17 @@ def verify(project, video=None, scale=1.0):
     report = {"status": "passed" if ok else "failed", "video": str(v), "duration_seconds": round(duration, 3),
               "checks": res, "warnings": warnings, "word_alignment": alignment}
     (p.build / "quality-report.json").write_text(json.dumps(report, ensure_ascii=False, indent=2), encoding="utf-8")
-    metadata = {"title": p.meta.get("title", p.dir.name), "format": p.format, "width": vs["width"], "height": vs["height"],
+    metadata = {"title": p.meta.get("title", p.dir.name), "description": p.meta.get("description", ""),
+                "tags": p.meta.get("tags", []), "format": p.format, "width": vs["width"], "height": vs["height"],
                 "fps": fps, "duration_seconds": round(duration, 3), "video_codec": vs.get("codec_name"),
                 "audio_codec": au.get("codec_name") if au else None, "video_bytes": v.stat().st_size,
-                "thumbnail": thumbnail.name, "quality_status": report["status"],
+                "thumbnail": thumbnail.name, "quality_status": report["status"], "audio_speed": p.meta.get("audio_speed", 1.0),
                 "word_alignment": ({"confidence": alignment.get("confidence"), "match_ratio": alignment.get("match_ratio"),
                                     "engine": alignment.get("engine"), "model": alignment.get("model")} if alignment else None)}
     (p.build / "metadata.json").write_text(json.dumps(metadata, ensure_ascii=False, indent=2), encoding="utf-8")
+    publish = {"title": metadata["title"], "description": metadata["description"], "tags": metadata["tags"],
+               "platforms": ["YouTube Shorts", "TikTok", "Instagram Reels"],
+               "duration_seconds": round(duration, 3), "aspect_ratio": p.meta.get("format", "9:16"),
+               "fps": fps, "video": "video.mp4", "thumbnail": thumbnail.name}
+    (p.build / "publish.json").write_text(json.dumps(publish, ensure_ascii=False, indent=2), encoding="utf-8")
     return ok, [("✅" if x["passed"] else "❌", x["name"], x["detail"]) for x in res]

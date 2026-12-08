@@ -1,6 +1,6 @@
 {
  "meta": {
-  "title": "AI Android — Cinematic Upgrade v8",
+  "title": "AI Android — من الفكرة إلى التطبيق",
   "format": "9:16",
   "theme": "advertising",
   "lang": "ar",
@@ -9,6 +9,24 @@
    "engine": "faster-whisper",
    "model": "tiny",
    "language": "ar"
+  },
+  "audio_speed": 1.1,
+  "description": "رحلة عملية لتحويل فكرة تطبيق إلى مشروع أندرويد: التخطيط، تصميم الواجهات، البرمجة، الاختبار، والاستفادة من أدوات الذكاء الاصطناعي.",
+  "tags": [
+   "المساوى تك",
+   "تطوير التطبيقات",
+   "أندرويد",
+   "الذكاء الاصطناعي",
+   "البرمجة",
+   "Android",
+   "AI",
+   "App Development"
+  ],
+  "logo": {
+   "src": "assets/logo.svg",
+   "corner": "tl",
+   "size": 170,
+   "opacity": 0.78
   }
  },
  "audio": "voice.wav",

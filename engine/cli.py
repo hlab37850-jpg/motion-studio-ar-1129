@@ -37,6 +37,14 @@ def cmd_plan(a):
     sbf.write_text(json.dumps(sb, ensure_ascii=False, indent=1), encoding="utf-8")
     print(f"✅ {sbf} ({len(sb['scenes'])} مشهدًا أوليًا، {generated} رسوم SVG مخصصة). التخطيط آلي قائم على قواعد دلالية؛ راجعه قبل النشر.")
 
+def cmd_tempo(a):
+    from .tempo import adjust_project_audio
+    result = adjust_project_audio(a.project)
+    if result.get("changed"):
+        print(f"تم ضبط سرعة التعليق {result['speed']:.2f}x: {result['before']:.2f}s → {result['after']:.2f}s")
+    else:
+        print("سرعة التعليق الافتراضية؛ لا حاجة للتعديل")
+
 def cmd_align_needed(a):
     from .align import alignment_needed
     sys.exit(0 if alignment_needed(a.project) else 1)
@@ -141,6 +149,7 @@ def main(argv=None):
     s = add("plan", cmd_plan); s.add_argument("project"); s.add_argument("--audio"); s.add_argument("--title"); s.add_argument("--theme", default="midnight"); s.add_argument("--format", default="9:16"); s.add_argument("--lang", default="ar"); s.add_argument("--force", action="store_true")
     s = add("brief", cmd_brief); s.add_argument("project")
     s = add("visuals", cmd_visuals); s.add_argument("project")
+    s = add("tempo", cmd_tempo); s.add_argument("project")
     s = add("align-needed", cmd_align_needed); s.add_argument("project")
     s = add("align", cmd_align); s.add_argument("project"); s.add_argument("--model", default="tiny")
     s = add("validate", cmd_validate); s.add_argument("project")

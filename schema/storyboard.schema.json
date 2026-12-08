@@ -154,6 +154,21 @@
               }
             }
           ]
+        },
+        "description": {
+          "type": "string"
+        },
+        "tags": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "audio_speed": {
+          "type": "number",
+          "minimum": 0.85,
+          "maximum": 1.25,
+          "default": 1
         }
       }
     },
