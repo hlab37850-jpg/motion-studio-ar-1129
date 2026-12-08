@@ -1,15 +1,25 @@
-"""توليد التعليق الصوتي بنموذج Supertonic (محلي، مفتوح الأوزان) بتوقيت دقيق لكل سطر.
-
-كل سطر يُولَّد وحده، فيُعرف زمن بدايته ونهايته بالضبط (بلا تخمين من الصمت)،
-ثم تُجمع الأسطر مع وقفات ثابتة في voice.wav ويُكتب timing.json.
+"""Natural neural male Arabic narration (Edge TTS) with exact per-line timing.
+Supertonic remains available as an offline/local alternative.
 """
-import array, hashlib, json, re, subprocess, wave
+import array, asyncio, hashlib, json, re, subprocess, wave
 from pathlib import Path
 from .project import Project, ProjectError
 
 SR = 44100
-DEFAULTS = {"engine": "supertonic", "voice": "M5", "speed": 1.0, "steps": 8, "gap": 1.0, "lead": 0.4, "tail": 0.8,
-            "diacritics": "keep", "ellipsis": "comma", "normalize": True}
+DEFAULTS = {
+    "engine": "edge",
+    "voice": "ar-YE-SalehNeural",
+    "speed": 1.0,
+    "rate": "-5%",
+    "pitch": "-2Hz",
+    "steps": 8,
+    "gap": 0.72,
+    "lead": 0.35,
+    "tail": 0.65,
+    "diacritics": "keep",
+    "ellipsis": "comma",
+    "normalize": True,
+}
 TASHKEEL = re.compile(r"[\u064B-\u065F\u0670\u0640]")
 
 def config(project: Project, overrides=None):
@@ -28,19 +38,41 @@ def prep_text(line, cfg):
     return re.sub(r"\s+", " ", t).strip()
 
 def needed(project: Project):
-    """هل يجب توليد الصوت؟ (meta.tts موجود والملف غير موجود، أو tts.regenerate=true)"""
     cfg = project.tts_cfg
     if not cfg:
         return False
     f = project.dir / (project.audio_name or "voice.wav")
-    return bool(cfg.get("regenerate")) or not f.exists()
+    if cfg.get("regenerate") or not f.exists():
+        return True
+    timing = project.dir / "timing.json"
+    if not timing.exists():
+        return True
+    try:
+        recorded = json.loads(timing.read_text(encoding="utf-8")).get("tts", {})
+    except (OSError, ValueError):
+        return True
+    return recorded.get("engine") != cfg.get("engine", "edge") or recorded.get("voice") != cfg.get("voice", "ar-YE-SalehNeural")
 
 def _load_engine():
     try:
         from supertonic import TTS
     except ImportError:
-        raise ProjectError("حزمة supertonic غير مثبتة. نفّذ: pip install supertonic  (تعمل على Linux/macOS/Windows وعلى GitHub Actions؛ غير مضمونة على Termux)")
+        raise ProjectError("حزمة supertonic غير مثبتة. نفّذ pip install supertonic")
     return TTS(auto_download=True)
+
+async def _edge_save(text, voice, target, rate, pitch):
+    try:
+        import edge_tts
+    except ImportError:
+        raise ProjectError("حزمة edge-tts غير مثبتة. نفّذ pip install edge-tts")
+    communicate = edge_tts.Communicate(text, voice=voice, rate=rate, pitch=pitch)
+    await communicate.save(str(target))
+
+def _edge_synthesize(text, voice, target, rate, pitch):
+    try:
+        asyncio.run(_edge_save(text, voice, target, rate, pitch))
+    except RuntimeError as exc:
+        raise ProjectError(f"تعذر تشغيل Edge TTS: {exc}")
 
 def _norm_wav(src, dst):
     subprocess.run(["ffmpeg", "-y", "-loglevel", "error", "-i", str(src), "-ar", str(SR), "-ac", "1", "-sample_fmt", "s16", str(dst)], check=True)
@@ -51,7 +83,7 @@ def _read_pcm(path):
         a = array.array("h"); a.frombytes(w.readframes(w.getnframes()))
     return a
 
-def _trim(a, thr=250, pad=0.05):
+def _trim(a, thr=180, pad=0.075):
     n = len(a)
     s = next((i for i in range(n) if abs(a[i]) > thr), 0)
     e = next((i for i in range(n - 1, -1, -1) if abs(a[i]) > thr), n - 1)
@@ -61,22 +93,29 @@ def _trim(a, thr=250, pad=0.05):
 def synthesize_project(project, overrides=None, factory=None, log=print):
     p = Project(project, need_audio=False)
     cfg = config(p, overrides)
-    if cfg["engine"] != "supertonic":
-        raise ProjectError(f"محرك صوت غير مدعوم: {cfg['engine']}")
-    tts = (factory or _load_engine)()
-    style = tts.get_voice_style(voice_name=cfg["voice"])
+    engine = cfg["engine"]
+    if engine not in ("edge", "supertonic"):
+        raise ProjectError(f"محرك صوت غير مدعوم: {engine}")
+    tts = (factory or _load_engine)() if engine == "supertonic" else None
+    style = tts.get_voice_style(voice_name=cfg["voice"]) if tts else None
     cache = p.build / "tts_cache"; cache.mkdir(parents=True, exist_ok=True)
-    pcm, segs, t = array.array("h"), [], cfg["lead"]
-    pcm.extend([0] * int(cfg["lead"] * SR))
+    pcm, segs = array.array("h"), []
+    pcm.extend([0] * int(float(cfg["lead"]) * SR))
     for i, line in enumerate(p.lines, 1):
         text = prep_text(line, cfg)
-        key = hashlib.md5(json.dumps([text, cfg["voice"], cfg["speed"], cfg["steps"], cfg["lang"]], ensure_ascii=False).encode()).hexdigest()[:16]
+        key_data = [engine, text, cfg["voice"], cfg["speed"], cfg.get("rate"), cfg.get("pitch"), cfg["steps"], cfg["lang"]]
+        key = hashlib.sha256(json.dumps(key_data, ensure_ascii=False).encode()).hexdigest()[:20]
         norm = cache / f"{key}.wav"
         if not norm.exists():
-            raw = cache / f"{key}.raw.wav"
-            wav, _ = tts.synthesize(text, voice_style=style, total_steps=int(cfg["steps"]), speed=float(cfg["speed"]), lang=cfg["lang"])
-            tts.save_audio(wav, str(raw))
-            _norm_wav(raw, norm); raw.unlink()
+            if engine == "edge":
+                raw = cache / f"{key}.mp3"
+                _edge_synthesize(text, cfg["voice"], raw, cfg["rate"], cfg["pitch"])
+                _norm_wav(raw, norm); raw.unlink(missing_ok=True)
+            else:
+                raw = cache / f"{key}.raw.wav"
+                wav, _ = tts.synthesize(text, voice_style=style, total_steps=int(cfg["steps"]), speed=float(cfg["speed"]), lang=cfg["lang"])
+                tts.save_audio(wav, str(raw))
+                _norm_wav(raw, norm); raw.unlink(missing_ok=True)
         a = _trim(_read_pcm(norm))
         if len(a) < SR * 0.2:
             raise ProjectError(f"السطر {i} أنتج صوتًا قصيرًا جدًا/صامتًا: «{text[:40]}»")
@@ -84,9 +123,9 @@ def synthesize_project(project, overrides=None, factory=None, log=print):
         pcm.extend(a)
         segs.append([round(s, 3), round(len(pcm) / SR, 3)])
         if i < len(p.lines):
-            pcm.extend([0] * int(cfg["gap"] * SR))
+            pcm.extend([0] * int(float(cfg["gap"]) * SR))
         log(f"  سطر {i:>2}/{len(p.lines)}  {segs[-1][0]:7.2f} → {segs[-1][1]:7.2f}")
-    pcm.extend([0] * int(cfg["tail"] * SR))
+    pcm.extend([0] * int(float(cfg["tail"]) * SR))
     out = p.dir / (p.audio_name or "voice.wav")
     tmp = p.build / "voice_raw.wav"
     with wave.open(str(tmp), "wb") as w:
@@ -98,6 +137,11 @@ def synthesize_project(project, overrides=None, factory=None, log=print):
     tmp.unlink(missing_ok=True)
     from .audio import probe_duration
     dur = probe_duration(out)
-    (p.dir / "timing.json").write_text(json.dumps({"duration": round(dur, 3), "segments": segs, "method": "tts-exact", "audio_size": out.stat().st_size,
-                                                    "tts": {k: cfg[k] for k in ("engine", "voice", "speed", "steps", "lang")}}, ensure_ascii=False, indent=1), encoding="utf-8")
-    return {"audio": str(out), "duration": dur, "segments": segs, "voice": cfg["voice"]}
+    timing_data = {"duration": round(dur, 3), "segments": segs, "method": "tts-exact", "audio_size": out.stat().st_size,
+                   "tts": {k: cfg.get(k) for k in ("engine", "voice", "speed", "rate", "pitch", "lang")}}
+    (p.dir / "timing.json").write_text(json.dumps(timing_data, ensure_ascii=False, indent=1), encoding="utf-8")
+    # A one-shot regeneration request is consumed after successful synthesis.
+    if p.tts_cfg and p.tts_cfg.get("regenerate"):
+        p.tts_cfg["regenerate"] = False
+        (p.dir / "storyboard.json").write_text(json.dumps(p.sb, ensure_ascii=False, indent=1), encoding="utf-8")
+    return {"audio": str(out), "duration": dur, "segments": segs, "voice": cfg["voice"], "engine": engine}
