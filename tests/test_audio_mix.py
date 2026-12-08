@@ -28,7 +28,10 @@ class AudioMixTests(unittest.TestCase):
     def test_music_ducking_and_sfx_graph(self):
         inputs, graph, label = build_audio_mix(self.p)
         self.assertEqual([x.name for x in inputs], ["music.wav", "whoosh.wav"])
-        self.assertIn("sidechaincompress", graph)
+        self.assertNotIn("sidechaincompress", graph)
+        self.assertNotIn("narr_sc", graph)
+        self.assertIn("volume=0.2000[music]", graph)
+        self.assertIn("[narr_mix][music]amix=inputs=2:duration=first:dropout_transition=0:normalize=0[base]", graph)
         self.assertNotIn("acompressor=", graph)
         self.assertIn("alimiter=limit=0.93", graph)
         self.assertNotIn("loudnorm=", graph)
