@@ -46,23 +46,37 @@ def verify(project, video=None, scale=1.0):
             chk("الصوت غير صامت", peak > -48.0, f"{peak:.1f} dBFS")
         else:
             chk("قياس مستوى الصوت", False, "تعذر استخراج max_volume من FFmpeg")
-        # Measure average level in each third; a single peak value cannot reveal a quiet opening.
-        window_levels = {}
-        for label, start in (("beginning", 0.0), ("middle", duration / 3), ("ending", 2 * duration / 3)):
-            span = duration / 3 if label != "ending" else duration - start
-            part = subprocess.run(
-                ["ffmpeg", "-hide_banner", "-nostats", "-ss", f"{start:.3f}", "-i", str(v),
-                 "-t", f"{span:.3f}", "-vn", "-af", "volumedetect", "-f", "null", "-"],
-                capture_output=True, text=True
-            )
-            level = re.search(r"mean_volume:\s*(-?[\d.]+)\s*dB", part.stderr)
-            if level:
-                window_levels[label] = round(float(level.group(1)), 2)
-        if len(window_levels) == 3:
-            spread = max(window_levels.values()) - min(window_levels.values())
-            audio_balance = {"mean_volume_db": window_levels, "spread_db": round(spread, 2)}
-            if spread > 8:
-                warnings.append(f"تفاوت متوسط مستوى الصوت بين بداية/وسط/نهاية الفيديو {spread:.1f} dB؛ راجع التوازن سمعيًا.")
+        # Measure each spoken sentence from the clean source narration, excluding music and silence.
+        timing_path = p.dir / "timing.json"
+        sentence_levels = []
+        if timing_path.is_file():
+            try:
+                timing_data = json.loads(timing_path.read_text(encoding="utf-8"))
+                for index, pair in enumerate(timing_data.get("segments", []), 1):
+                    if not isinstance(pair, list) or len(pair) != 2:
+                        continue
+                    start, end = float(pair[0]), float(pair[1])
+                    if end - start < 0.20:
+                        continue
+                    part = subprocess.run(
+                        ["ffmpeg", "-hide_banner", "-nostats", "-ss", f"{start:.3f}", "-i", str(p.audio),
+                         "-t", f"{end-start:.3f}", "-vn", "-af", "volumedetect", "-f", "null", "-"],
+                        capture_output=True, text=True
+                    )
+                    level = re.search(r"mean_volume:\\s*(-?[\\d.]+)\\s*dB", part.stderr)
+                    if level:
+                        sentence_levels.append({"line": index, "mean_db": round(float(level.group(1)), 2)})
+            except (OSError, ValueError, TypeError):
+                warnings.append("تعذر تحليل مستوى التعليق الصوتي لكل جملة.")
+        if len(sentence_levels) >= 2:
+            values = [item["mean_db"] for item in sentence_levels]
+            spread = max(values) - min(values)
+            audio_balance = {"sentence_mean_volume_db": sentence_levels, "spread_db": round(spread, 2)}
+            chk("توازن مستوى جمل التعليق", spread <= 6.0, f"أكبر فرق بين الجمل {spread:.2f} dB (الحد 6 dB)")
+            if spread > 3.5:
+                warnings.append(f"تفاوت مستوى جمل التعليق {spread:.1f} dB؛ راجعها سمعيًا.")
+        else:
+            warnings.append("لم تتوفر توقيتات كافية لقياس توازن الجمل الصوتية منفردة.")
     else:
         chk("المدة", duration > 1, f"{duration:.2f}ث")
     p.build.mkdir(parents=True, exist_ok=True)
