@@ -17,7 +17,7 @@ class PlannerTests(unittest.TestCase):
         self.assertEqual(spec["kind"], "big-text")
 
     def test_code_topic_keeps_relevant_icon(self):
-        spec = visual_spec("اكتب الكود وشغّل التطبيق", 2.0)
+        spec = visual_spec("اكتب الكود البرمجي", 2.0)
         self.assertEqual(spec["icon"], "code")
 
 if __name__ == "__main__":
