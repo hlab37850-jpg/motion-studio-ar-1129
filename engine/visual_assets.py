@@ -63,7 +63,7 @@ def apply_scene_visuals(project_dir, storyboard):
     theme_path = Path(__file__).resolve().parents[1] / "themes" / f"{meta.get('theme', 'midnight')}.json"
     colors = json.loads(theme_path.read_text(encoding="utf-8")).get("colors", {}) if theme_path.exists() else {}
     colors.update(meta.get("colors", {}))
-    out = project_dir / "assets" / "generated"
+    dna = meta.get("creative_dna", {})\n    motion = dna.get("motion", "precision-kinetic")\n    entrance, duration = {\n        "precision-kinetic": ("zoom", 0.55),\n        "cinematic-product-reveal": ("pop", 0.85),\n        "slow-atmospheric-camera": ("fade", 1.15),\n        "clear-stepwise": ("slide-up", 0.75),\n    }.get(motion, ("zoom", 0.8))\n    out = project_dir / "assets" / "generated"
     out.mkdir(parents=True, exist_ok=True)
     count = 0
     for index, scene in enumerate(storyboard.get("scenes", []), 1):
@@ -92,7 +92,7 @@ def apply_scene_visuals(project_dir, storyboard):
         if is_big:
             scene["icon"] = None
             image = {"type": "image", "src": rel, "w": 560, "h": 560, "fit": "contain",
-                     "y": 15, "at": "S+0.12", "in": "zoom", "dur": 0.8, "out": "fade"}
+                     "y": 15, "at": "S+0.12", "in": entrance, "dur": duration, "out": "fade"}
         else:
             image = {"type": "image", "src": rel, "w": 200, "h": 200, "fit": "contain",
                      "x": 370, "y": -250, "opacity": 0.82, "at": "S+0.12", "in": "zoom", "dur": 0.8, "out": "fade"}
