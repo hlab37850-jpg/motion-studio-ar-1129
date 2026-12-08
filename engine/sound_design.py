@@ -30,9 +30,11 @@ def generate_sound_assets(project_dir, duration, sound_profile="electronic-pulse
     fade = min(3.0,duration/3.0)
     fade_start = max(0.0,duration-fade)
     if not music.exists():
-        a,b,c,d,e = preset["tones"]
-        expr = (f"0.080*sin(2*PI*{a}*t)+0.060*sin(2*PI*{b}*t)+"
-                f"0.040*sin(2*PI*{c}*t)+0.025*sin(2*PI*{d}*t)+0.015*sin(2*PI*{e}*t)")
+        f = preset["fundamental"]
+        # Exact integer harmonics share one root frequency, avoiding slow beating.
+        expr = (f"0.060*sin(2*PI*{f}*t)+0.035*sin(2*PI*{2*f}*t)+"
+                f"0.020*sin(2*PI*{3*f}*t)+0.012*sin(2*PI*{4*f}*t)+"
+                f"0.007*sin(2*PI*{5*f}*t)")
         _run(["ffmpeg","-hide_banner","-loglevel","error","-y","-f","lavfi","-i",
               f"aevalsrc={expr}:s=48000:d={duration:.3f}",
               "-af",f"lowpass=f={preset['lowpass']},highpass=f=45,"
