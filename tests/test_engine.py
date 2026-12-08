@@ -62,6 +62,23 @@ class RenderTests(unittest.TestCase):
     def test_render_9x16(self): self._smoke("9:16", "midnight")
     def test_render_16x9(self): self._smoke("16:9", "daylight")
     def test_render_1x1(self): self._smoke("1:1", "sunset")
+    def test_verify_emits_quality_bundle(self):
+        d = make_project(Path(tempfile.mkdtemp()) / "p")
+        sbf = d / "storyboard.json"
+        sb = json.loads(sbf.read_text(encoding="utf-8"))
+        sb["audio"] = None
+        sbf.write_text(json.dumps(sb, ensure_ascii=False), encoding="utf-8")
+        rendered = subprocess.run([sys.executable, "-m", "engine.cli", "render", str(d), "--scale", "0.25", "--limit", "2"],
+                                  cwd=ROOT, capture_output=True, text=True)
+        self.assertEqual(rendered.returncode, 0, rendered.stdout + rendered.stderr)
+        checked = subprocess.run([sys.executable, "-m", "engine.cli", "verify", str(d), "--scale", "0.25"],
+                                 cwd=ROOT, capture_output=True, text=True)
+        self.assertEqual(checked.returncode, 0, checked.stdout + checked.stderr)
+        for name in ("quality-report.json", "metadata.json", "thumbnail.jpg"):
+            self.assertTrue((d / "build" / name).is_file(), name)
+        report = json.loads((d / "build/quality-report.json").read_text(encoding="utf-8"))
+        self.assertEqual(report["status"], "passed")
+
     def test_runtime_error_is_reported(self):
         d = make_project(Path(tempfile.mkdtemp()) / "p")
         sb = json.loads((d / "storyboard.json").read_text(encoding="utf-8")); sb["scenes"][0]["elements"] = [{"type": "icon", "name": "nonexistent-icon"}]

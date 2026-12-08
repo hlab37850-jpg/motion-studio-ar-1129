@@ -21,6 +21,7 @@ class AudioMixTests(unittest.TestCase):
         self.assertIn("sidechaincompress", graph)
         self.assertIn("adelay=500|500", graph)
         self.assertEqual(label, "[aout]")
+        self.assertIn("alimiter", graph)  # all fixtures are silent; do not feed NaN to AAC
 
     def test_ffmpeg_accepts_mixed_audio_graph(self):
         if not shutil.which("ffmpeg"):

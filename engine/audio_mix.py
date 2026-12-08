@@ -1,6 +1,8 @@
 """Optional music + sound-effect mixing with voice-aware ducking."""
 from pathlib import Path
 import math
+import re
+import subprocess
 from .project import ProjectError
 
 class AudioMixError(ProjectError):
@@ -25,6 +27,16 @@ def _gain(value, default, label):
     if not math.isfinite(n) or not 0 <= n <= 2:
         raise AudioMixError(f"{label}: القيمة يجب أن تكون بين 0 و2")
     return n
+
+def _has_signal(paths):
+    """Avoid loudnorm NaN on all-silent inputs while still mastering real audio."""
+    for path in paths:
+        result = subprocess.run(["ffmpeg", "-hide_banner", "-i", str(path), "-vn", "-af", "volumedetect", "-f", "null", "-"],
+                                capture_output=True, text=True)
+        match = re.search(r"max_volume:\s*(-?[\\d.]+)\\s*dB", result.stderr)
+        if match and float(match.group(1)) > -55.0:
+            return True
+    return False
 
 def build_audio_mix(project):
     """Return (extra_input_paths, filter_complex, output_label), or None."""
@@ -82,8 +94,10 @@ def build_audio_mix(project):
     if cfg.get("normalize", True):
         chains.append(f"[{base}]loudnorm=I=-16:TP=-1.5:LRA=11[aout]")
     else:
-        if cfg.get("normalize", True):
+        if cfg.get("normalize", True) and _has_signal([project.audio, *inputs]):
         chains.append(f"[{base}]loudnorm=I=-16:TP=-1.5:LRA=11[aout]")
+    elif cfg.get("normalize", True):
+        chains.append(f"[{base}]alimiter=limit=0.95[aout]")
     else:
         chains.append(f"[{base}]anull[aout]")
     return inputs, ";".join(chains), "[aout]"
