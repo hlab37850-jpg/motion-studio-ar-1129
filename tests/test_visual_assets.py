@@ -19,6 +19,12 @@ class VisualAssetTests(unittest.TestCase):
         self.assertIn("path", code)
         self.assertNotEqual(sat, code)
 
+    def test_creative_palette_changes_generated_svg(self):
+        default = svg_for("code", {})
+        custom = svg_for("code", {"c1": "#123456"})
+        self.assertNotEqual(default, custom)
+        self.assertIn("#123456", custom)
+
     def test_scene_visuals_add_real_project_assets(self):
         with tempfile.TemporaryDirectory() as tmp:
             root = Path(tmp)
