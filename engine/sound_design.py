@@ -3,10 +3,10 @@ import subprocess
 from pathlib import Path
 
 PRESETS = {
-    "electronic-pulse": {"tones":[110,164.81,220,329.63,440],"noise":0.35,"chime":880,"lowpass":3200},
-    "cinematic-brand": {"tones":[82.41,123.47,164.81,246.94,392],"noise":0.24,"chime":659.25,"lowpass":4200},
-    "warm-documentary": {"tones":[73.42,110,146.83,196,293.66],"noise":0.14,"chime":523.25,"lowpass":2200},
-    "soft-focus": {"tones":[130.81,196,261.63,329.63,392],"noise":0.18,"chime":783.99,"lowpass":3000},
+    "electronic-pulse": {"fundamental":55.0,"noise":0.35,"chime":880,"lowpass":3200},
+    "cinematic-brand": {"fundamental":65.406,"noise":0.24,"chime":659.25,"lowpass":4200},
+    "warm-documentary": {"fundamental":73.416,"noise":0.14,"chime":523.25,"lowpass":2200},
+    "soft-focus": {"fundamental":82.407,"noise":0.18,"chime":783.99,"lowpass":3000},
 }
 
 def _run(args):
@@ -24,7 +24,7 @@ def generate_sound_assets(project_dir, duration, sound_profile="electronic-pulse
     duration = max(2.0,float(duration))
     preset = PRESETS.get(sound_profile,PRESETS["electronic-pulse"])
     safe = sound_profile.replace("-","_")
-    music = out/f"music-{safe}-steady-v2.wav"
+    music = out/f"music-{safe}-harmonic-steady-v1.wav"
     whoosh = out/f"transition-{safe}.wav"
     chime = out/f"accent-{safe}.wav"
     fade = min(3.0,duration/3.0)
@@ -69,23 +69,13 @@ def apply_project_sound_design(project_dir):
     dna = project.meta.get("creative_dna",{})
     sound_profile = dna.get("sound","electronic-pulse")
     assets = generate_sound_assets(project.dir,duration,sound_profile)
+    # No whoosh/chime overlays in the narration-first profile.
     cues = []
-    scenes = project.sb.get("scenes",[])
-    for index,scene in enumerate(scenes):
-        lines = scene.get("lines") or []
-        if lines and index > 0:
-            cues.append({"src":str(assets["whoosh"].relative_to(project.dir)).replace("\\","/"),
-                         "at":f"L{int(lines[0])}","gain":0.12 if sound_profile=="warm-documentary" else 0.16})
-    if scenes:
-        last = scenes[-1]
-        if last.get("lines"):
-            cues.append({"src":str(assets["chime"].relative_to(project.dir)).replace("\\","/"),
-                         "at":f"L{int(last['lines'][0])}","gain":0.16})
     project.sb["audio_mix"] = {
         "music":str(assets["music"].relative_to(project.dir)).replace("\\","/"),
         "music_gain":0.08 if sound_profile=="warm-documentary" else 0.10,
         "music_mode":"constant-bed",
-        "sfx":cues,"normalize":True
+        "sfx":cues,"normalize":False
     }
     (project.dir/"storyboard.json").write_text(
         __import__("json").dumps(project.sb,ensure_ascii=False,indent=2)+"\n",encoding="utf-8")
