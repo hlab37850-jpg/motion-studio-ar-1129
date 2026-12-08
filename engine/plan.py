@@ -11,6 +11,15 @@ def icon_for(line):
         if k in n:
             return ic
     return "spark"
+def visual_spec(line, duration, final=False):
+    """Choose a safe built-in visual macro from clear Arabic intent signals."""
+    n = norm(line)
+    if any(k in n for k in ("ثلاث خطوات", "خطوات", "مراحل")) and duration >= 1.8:
+        return {"kind": "pipeline", "items": ["الفكرة", "الشاشة", "القيود"], "headline": "ثلاث خطوات واضحة"}
+    if final and duration >= 2.5 and any(k in n for k in ("اكتب", "التعليقات", "شارك", "جرب", "تابع")):
+        return {"kind": "cta", "icon": "chat", "typed": "اكتب فكرتك هنا", "result": "بانتظار فكرتك", "headline": False}
+    return {"kind": "big-text", "icon": icon_for(line)}
+
 def auto_storyboard(lines, timing, audio=None, title="", theme="midnight", fmt="9:16", lang="ar"):
     scenes, i, N = [], 0, len(lines)
     seg = timing
@@ -21,7 +30,10 @@ def auto_storyboard(lines, timing, audio=None, title="", theme="midnight", fmt="
             b = a + 1
         words = re.sub(r"[.\u2026:]", " ", re.sub(r"[\u064B-\u065F\u0670\u0640]", "", lines[a - 1])).split()
         pan = -18 if len(scenes) % 2 == 0 else 18
-        scenes.append({"id": f"s{len(scenes)+1}", "lines": [a] if a == b else [a, b], "kind": "big-text", "icon": icon_for(lines[a - 1]), "headline": " ".join(words[:5]), "camera": {"from": {"x": 0, "y": 0, "zoom": 1.0}, "to": {"x": pan, "y": 0, "zoom": 1.035}, "easing": "io"}})
+        visual = visual_spec(lines[a - 1], seg[i][1] - seg[i][0], final=(i == N - 1))
+        scene = {"id": f"s{len(scenes)+1}", "lines": [a] if a == b else [a, b], "headline": visual.pop("headline", " ".join(words[:5])), "camera": {"from": {"x": 0, "y": 0, "zoom": 1.0}, "to": {"x": pan, "y": 0, "zoom": 1.035}, "easing": "io"}}
+        scene.update(visual)
+        scenes.append(scene)
         i = b
     sb = {"meta": {"title": title, "format": fmt, "theme": theme, "lang": lang, "fps": 30}, "captions": {"mode": "karaoke"}, "scenes": scenes}
     if audio:
