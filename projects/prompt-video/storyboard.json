@@ -6,10 +6,15 @@
   "lang": "ar",
   "fps": 30,
   "tts": {
-   "engine": "supertonic",
-   "voice": "M5",
-   "speed": 1.0,
-   "gap": 1.0
+   "engine": "edge",
+   "voice": "ar-YE-SalehNeural",
+   "rate": "-5%",
+   "pitch": "-2Hz",
+   "gap": 0.72,
+   "lead": 0.35,
+   "tail": 0.65,
+   "regenerate": true,
+   "lang": "ar"
   }
  },
  "audio": "voice.wav",
