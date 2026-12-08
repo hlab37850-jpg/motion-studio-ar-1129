@@ -37,6 +37,14 @@ def cmd_plan(a):
     sbf.write_text(json.dumps(sb, ensure_ascii=False, indent=1), encoding="utf-8")
     print(f"✅ {sbf} ({len(sb['scenes'])} مشهدًا أوليًا، {generated} رسوم SVG مخصصة). التخطيط آلي قائم على قواعد دلالية؛ راجعه قبل النشر.")
 
+def cmd_sound_design(a):
+    from .sound_design import apply_project_sound_design
+    result = apply_project_sound_design(a.project)
+    if result.get("enabled"):
+        print(f"تم إنشاء موسيقى أصلية ومؤثرات انتقالية: {result['sfx_count']} مؤثرات، مدة {result['duration']:.2f}s")
+    else:
+        print("تصميم الصوت غير مفعّل لهذا المشروع")
+
 def cmd_tempo(a):
     from .tempo import adjust_project_audio
     result = adjust_project_audio(a.project)
@@ -149,6 +157,7 @@ def main(argv=None):
     s = add("plan", cmd_plan); s.add_argument("project"); s.add_argument("--audio"); s.add_argument("--title"); s.add_argument("--theme", default="midnight"); s.add_argument("--format", default="9:16"); s.add_argument("--lang", default="ar"); s.add_argument("--force", action="store_true")
     s = add("brief", cmd_brief); s.add_argument("project")
     s = add("visuals", cmd_visuals); s.add_argument("project")
+    s = add("sound-design", cmd_sound_design); s.add_argument("project")
     s = add("tempo", cmd_tempo); s.add_argument("project")
     s = add("align-needed", cmd_align_needed); s.add_argument("project")
     s = add("align", cmd_align); s.add_argument("project"); s.add_argument("--model", default="tiny")

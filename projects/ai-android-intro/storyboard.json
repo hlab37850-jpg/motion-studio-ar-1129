@@ -1,6 +1,6 @@
 {
  "meta": {
-  "title": "AI Android — من الفكرة إلى التطبيق (إصدار 90 ثانية نهائية 2)",
+  "title": "AI Android — من الفكرة إلى التطبيق مع تصميم صوتي",
   "format": "9:16",
   "theme": "advertising",
   "lang": "ar",
@@ -27,7 +27,8 @@
    "corner": "tl",
    "size": 170,
    "opacity": 0.78
-  }
+  },
+  "audio_design": true
  },
  "audio": "voice.wav",
  "script": "script.txt",

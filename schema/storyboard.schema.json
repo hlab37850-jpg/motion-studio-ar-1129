@@ -169,6 +169,10 @@
           "minimum": 0.85,
           "maximum": 1.25,
           "default": 1
+        },
+        "audio_design": {
+          "type": "boolean",
+          "default": false
         }
       }
     },
