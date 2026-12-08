@@ -1,0 +1,381 @@
+{
+  "meta": {
+    "title": "المستقبل مع الذكاء الاصطناعي",
+    "format": "9:16",
+    "theme": "sunset",
+    "lang": "ar",
+    "fps": 30,
+    "description": "رحلة سينمائية قصيرة عن أثر الذكاء الاصطناعي على الحياة والعمل والتعليم، مع رؤية إنسانية متوازنة",
+    "tags": [
+      "الذكاء الاصطناعي",
+      "المستقبل",
+      "التقنية",
+      "المساوى تك"
+    ],
+    "audio_design": true,
+    "tts": {
+      "engine": "edge",
+      "voice": "ar-YE-SalehNeural",
+      "rate": "-5%",
+      "pitch": "-2Hz",
+      "gap": 0.72,
+      "lead": 0.35,
+      "tail": 0.65,
+      "regenerate": true,
+      "lang": "ar"
+    }
+  },
+  "audio": "voice.wav",
+  "script": "script.txt",
+  "captions": {
+    "mode": "karaoke"
+  },
+  "scenes": [
+    {
+      "id": "awakening",
+      "lines": [
+        1,
+        2
+      ],
+      "accent": "c1",
+      "headline": "غدًا... هاتفك سيفهمك",
+      "elements": [
+        {
+          "type": "phone",
+          "y": 10,
+          "scale": 1.12,
+          "at": "S",
+          "in": "zoom",
+          "children": [
+            {
+              "type": "orb",
+              "size": 145,
+              "y": -150,
+              "at": "L1+0.3",
+              "in": "elastic"
+            },
+            {
+              "type": "icon",
+              "name": "mic",
+              "size": 58,
+              "bg": "circle",
+              "color": "c3",
+              "y": 250,
+              "at": "L1+0.7",
+              "loop": "pulse"
+            },
+            {
+              "type": "bubble",
+              "w": 310,
+              "h": 110,
+              "y": 85,
+              "color": "c1",
+              "at": "L2-0.2",
+              "in": "slide-up"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "assistant",
+      "lines": [
+        3
+      ],
+      "accent": "c2",
+      "headline": "عصر المساعد الذكي",
+      "elements": [
+        {
+          "type": "orb",
+          "size": 300,
+          "y": -20,
+          "at": "S",
+          "in": "elastic",
+          "loop": "float"
+        },
+        {
+          "type": "icon",
+          "name": "gear",
+          "size": 110,
+          "color": "c2",
+          "x": 210,
+          "y": 140,
+          "at": "S+0.5",
+          "in": "pop",
+          "loop": "spin"
+        },
+        {
+          "type": "icon",
+          "name": "check",
+          "size": 90,
+          "bg": "circle",
+          "color": "c3",
+          "x": -210,
+          "y": 140,
+          "at": "S+0.9",
+          "in": "elastic"
+        }
+      ]
+    },
+    {
+      "id": "learning",
+      "lines": [
+        4
+      ],
+      "accent": "c3",
+      "headline": "تعليم يناسب كل شخص",
+      "elements": [
+        {
+          "type": "icon",
+          "name": "bulb",
+          "size": 230,
+          "color": "c3",
+          "y": -100,
+          "at": "S",
+          "in": "elastic",
+          "loop": "float"
+        },
+        {
+          "type": "list",
+          "mode": "chips",
+          "w": 650,
+          "rowH": 95,
+          "gap": 22,
+          "size": 36,
+          "y": 210,
+          "at": "S+0.5",
+          "stagger": 0.4,
+          "items": [
+            {
+              "text": "شرح مبسّط",
+              "icon": "book",
+              "color": "c1"
+            },
+            {
+              "text": "تعلّم أسرع",
+              "icon": "check",
+              "color": "c2"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "health",
+      "lines": [
+        5
+      ],
+      "accent": "c1",
+      "headline": "دعم أسرع للطب",
+      "elements": [
+        {
+          "type": "icon",
+          "name": "heart",
+          "size": 220,
+          "color": "c4",
+          "bg": "circle",
+          "y": -90,
+          "at": "S",
+          "in": "elastic"
+        },
+        {
+          "type": "bars",
+          "w": 520,
+          "gap": 75,
+          "size": 26,
+          "y": 200,
+          "at": "S+0.6",
+          "items": [
+            {
+              "label": "تحليل البيانات",
+              "value": 0.86,
+              "color": "c1"
+            },
+            {
+              "label": "مراجعة النتائج",
+              "value": 0.68,
+              "color": "c3"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "industry",
+      "lines": [
+        6
+      ],
+      "accent": "c4",
+      "headline": "الإنسان والروبوت معًا",
+      "elements": [
+        {
+          "type": "icon",
+          "name": "gear",
+          "size": 180,
+          "color": "c4",
+          "x": -190,
+          "y": -80,
+          "at": "S",
+          "in": "spin"
+        },
+        {
+          "type": "icon",
+          "name": "cpu",
+          "size": 180,
+          "color": "c2",
+          "x": 190,
+          "y": -80,
+          "at": "S+0.4",
+          "in": "elastic"
+        },
+        {
+          "type": "shape",
+          "w": 540,
+          "h": 10,
+          "radius": 5,
+          "bg": "c1",
+          "y": 170,
+          "at": "S+0.7",
+          "in": "fade"
+        }
+      ]
+    },
+    {
+      "id": "human",
+      "lines": [
+        7,
+        8
+      ],
+      "accent": "c2",
+      "headline": "قيمة الإنسان لا تُستبدل",
+      "elements": [
+        {
+          "type": "orb",
+          "size": 250,
+          "color": "c2",
+          "y": -60,
+          "at": "S",
+          "in": "elastic"
+        },
+        {
+          "type": "icon",
+          "name": "heart",
+          "size": 100,
+          "color": "c4",
+          "x": -210,
+          "y": 190,
+          "at": "L8-0.3",
+          "in": "pop"
+        },
+        {
+          "type": "icon",
+          "name": "bulb",
+          "size": 100,
+          "color": "c3",
+          "x": 210,
+          "y": 190,
+          "at": "L8+0.1",
+          "in": "pop"
+        }
+      ]
+    },
+    {
+      "id": "responsibility",
+      "lines": [
+        9,
+        10
+      ],
+      "accent": "c3",
+      "headline": "استخدمه بوعي",
+      "elements": [
+        {
+          "type": "icon",
+          "name": "shield",
+          "size": 220,
+          "color": "c3",
+          "bg": "circle",
+          "y": -100,
+          "at": "S",
+          "in": "elastic"
+        },
+        {
+          "type": "list",
+          "mode": "chips",
+          "w": 650,
+          "rowH": 95,
+          "gap": 20,
+          "size": 34,
+          "y": 210,
+          "at": "L9+0.5",
+          "stagger": 0.35,
+          "items": [
+            {
+              "text": "احمِ خصوصيتك",
+              "icon": "lock",
+              "color": "c1"
+            },
+            {
+              "text": "تحقق من المعلومات",
+              "icon": "check",
+              "color": "c2"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "choice",
+      "lines": [
+        11,
+        12
+      ],
+      "accent": "c1",
+      "headline": "المستقبل يبدأ بقرار",
+      "elements": [
+        {
+          "type": "phone",
+          "y": 30,
+          "scale": 1.05,
+          "at": "S",
+          "in": "zoom",
+          "children": [
+            {
+              "type": "icon",
+              "name": "brain",
+              "size": 150,
+              "color": "c3",
+              "y": -110,
+              "at": "S+0.4",
+              "in": "elastic"
+            },
+            {
+              "type": "text",
+              "text": "تعلّم • جرّب • ابتكر",
+              "size": 40,
+              "color": "c1",
+              "y": 150,
+              "at": "S+1.0",
+              "in": "slide-up"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "finale",
+      "lines": [
+        13
+      ],
+      "accent": "c4",
+      "kind": "cta",
+      "icon": "bulb",
+      "typed": "المستقبل نصنعه اليوم",
+      "inputAt": "S+0.2",
+      "typeAt": "S+0.5",
+      "sendAt": "S+1.8",
+      "moveAt": "S+2.2",
+      "result": "ابدأ بالتعلّم",
+      "headline": "كن جزءًا من المستقبل"
+    }
+  ]
+}
