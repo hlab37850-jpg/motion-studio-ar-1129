@@ -13,7 +13,7 @@ def sample_times(scenes, dur):
             ts.append(round(t, 2))
     return sorted(set(ts))
 
-def preview(project, scale=0.5, per_scene=True):
+def preview(project, scale=0.5, per_scene=True, strict=False):
     from playwright.sync_api import sync_playwright
     from PIL import Image
     p = Project(project)
@@ -53,4 +53,8 @@ def preview(project, scale=0.5, per_scene=True):
     uniq = {}
     for i in issues:
         uniq.setdefault((i["scene"], i["issue"], i["kind"]), i)
-    return {"dir": str(out), "sheet": str(out / "sheet.jpg"), "shots": [(a, b) for a, b, _ in shots], "issues": list(uniq.values())}
+    result = {"dir": str(out), "sheet": str(out / "sheet.jpg"), "shots": [(a, b) for a, b, _ in shots], "issues": list(uniq.values())}
+    if strict and result["issues"]:
+        details = "\\n".join(str(x) for x in result["issues"])
+        raise RuntimeError("فشلت معاينة التخطيط الصارمة؛ أصلح الملاحظات قبل الرندر:\\n" + details)
+    return result
