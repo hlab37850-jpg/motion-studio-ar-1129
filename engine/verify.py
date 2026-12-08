@@ -87,7 +87,7 @@ def verify(project, video=None, scale=1.0):
                  "-t", f"{first_window:.3f}", "-vn", "-af", "volumedetect", "-f", "null", "-"],
                 capture_output=True, text=True
             )
-            first_mean = re.search(r"mean_volume:\\s*(-?[\\d.]+)\\s*dB", first_check.stderr)
+            first_mean = re.search(r"mean_volume:\s*(-?[\d.]+)\s*dB", first_check.stderr)
             chk("وضوح بداية التعليق في الفيديو النهائي",
                 bool(first_mean) and float(first_mean.group(1)) > -35.0,
                 f"متوسط أول نافذة كلام {float(first_mean.group(1)):.1f} dBFS" if first_mean else "تعذر قياس بداية التعليق")
