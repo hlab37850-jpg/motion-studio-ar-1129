@@ -220,7 +220,7 @@
         },
         {
           "type": "icon",
-          "name": "cpu",
+          "name": "chip",
           "size": 180,
           "color": "c2",
           "x": 190,
