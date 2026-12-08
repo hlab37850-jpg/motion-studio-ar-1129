@@ -3,10 +3,10 @@ import subprocess
 from pathlib import Path
 
 PRESETS = {
-    "electronic-pulse": {"tones":[110,164.81,220,329.63,440],"tremolo":0.32,"noise":0.50,"chime":880,"lowpass":3200},
-    "cinematic-brand": {"tones":[82.41,123.47,164.81,246.94,392],"tremolo":0.12,"noise":0.30,"chime":659.25,"lowpass":4200},
-    "warm-documentary": {"tones":[73.42,110,146.83,196,293.66],"tremolo":0.10,"noise":0.18,"chime":523.25,"lowpass":2200},
-    "soft-focus": {"tones":[130.81,196,261.63,329.63,392],"tremolo":0.16,"noise":0.22,"chime":783.99,"lowpass":3000},
+    "electronic-pulse": {"tones":[110,164.81,220,329.63,440],"noise":0.35,"chime":880,"lowpass":3200},
+    "cinematic-brand": {"tones":[82.41,123.47,164.81,246.94,392],"noise":0.24,"chime":659.25,"lowpass":4200},
+    "warm-documentary": {"tones":[73.42,110,146.83,196,293.66],"noise":0.14,"chime":523.25,"lowpass":2200},
+    "soft-focus": {"tones":[130.81,196,261.63,329.63,392],"noise":0.18,"chime":783.99,"lowpass":3000},
 }
 
 def _run(args):
@@ -24,7 +24,7 @@ def generate_sound_assets(project_dir, duration, sound_profile="electronic-pulse
     duration = max(2.0,float(duration))
     preset = PRESETS.get(sound_profile,PRESETS["electronic-pulse"])
     safe = sound_profile.replace("-","_")
-    music = out/f"music-{safe}.wav"
+    music = out/f"music-{safe}-steady-v2.wav"
     whoosh = out/f"transition-{safe}.wav"
     chime = out/f"accent-{safe}.wav"
     fade = min(3.0,duration/3.0)
@@ -35,8 +35,8 @@ def generate_sound_assets(project_dir, duration, sound_profile="electronic-pulse
                 f"0.040*sin(2*PI*{c}*t)+0.025*sin(2*PI*{d}*t)+0.015*sin(2*PI*{e}*t)")
         _run(["ffmpeg","-hide_banner","-loglevel","error","-y","-f","lavfi","-i",
               f"aevalsrc={expr}:s=48000:d={duration:.3f}",
-              "-af",f"tremolo=f={preset['tremolo']}:d=0.22,lowpass=f={preset['lowpass']},highpass=f=45,"
-                    f"aecho=0.8:0.6:65:0.18,afade=t=in:st=0:d=1.5,afade=t=out:st={fade_start:.3f}:d={fade:.3f}",
+              "-af",f"lowpass=f={preset['lowpass']},highpass=f=45,"
+                    f"afade=t=in:st=0:d=1.5,afade=t=out:st={fade_start:.3f}:d={fade:.3f}",
               "-t",f"{duration:.3f}","-ar","48000","-ac","2","-c:a","pcm_s16le",str(music)])
     if not whoosh.exists():
         _run(["ffmpeg","-hide_banner","-loglevel","error","-y","-f","lavfi","-i",
@@ -83,8 +83,8 @@ def apply_project_sound_design(project_dir):
                          "at":f"L{int(last['lines'][0])}","gain":0.16})
     project.sb["audio_mix"] = {
         "music":str(assets["music"].relative_to(project.dir)).replace("\\","/"),
-        "music_gain":0.16 if sound_profile=="warm-documentary" else 0.20,
-        "duck_ratio":9,"duck_attack_ms":160,"duck_release_ms":750,
+        "music_gain":0.08 if sound_profile=="warm-documentary" else 0.10,
+        "music_mode":"constant-bed",
         "sfx":cues,"normalize":True
     }
     (project.dir/"storyboard.json").write_text(
