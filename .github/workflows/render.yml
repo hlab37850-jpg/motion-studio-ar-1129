@@ -70,7 +70,8 @@ jobs:
       - name: Generate voice with Supertonic (only if meta.tts is set and the audio file is missing)
         run: |
           if python -m engine.cli tts-needed "${{ matrix.project }}"; then
-            pip install supertonic
+            ENGINE=$(python -c 'import json,sys; print(json.load(open(sys.argv[1]))["meta"]["tts"].get("engine","edge"))' "${{ matrix.project }}/storyboard.json")
+            if [ "$ENGINE" = "edge" ]; then pip install 'edge-tts>=7.2'; else pip install supertonic; fi
             python -m engine.cli tts "${{ matrix.project }}"
           fi
       - name: Apply pitch-preserving narration tempo
