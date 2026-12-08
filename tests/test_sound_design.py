@@ -1,4 +1,5 @@
-import hashlib\nimport shutil
+import hashlib
+import shutil
 import tempfile
 import unittest
 from pathlib import Path
