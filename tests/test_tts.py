@@ -43,7 +43,7 @@ class NeuralVoiceTests(unittest.TestCase):
             (root / "timing.json").write_text(json.dumps({"tts":{"engine":"supertonic","voice":"M5"}}))
             project = SimpleNamespace(
                 tts_cfg={"engine":"edge","voice":"ar-YE-SalehNeural"},
-                dir=root, audio_name="voice.wav"
+                dir=root, audio_name="voice.wav", meta={"lang":"ar"}, lines=["hello"]
             )
             self.assertTrue(needed(project))
 
