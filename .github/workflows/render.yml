@@ -85,6 +85,11 @@ jobs:
         with:
           path: ${{ matrix.project }}/assets/generated
           key: svg-assets-${{ hashFiles(format('{0}/storyboard.json', matrix.project), format('{0}/script.txt', matrix.project)) }}
+      - name: Cache original audio design assets
+        uses: actions/cache@v4
+        with:
+          path: ${{ matrix.project }}/assets/audio
+          key: audio-assets-${{ hashFiles(format('{0}/storyboard.json', matrix.project), format('{0}/script.txt', matrix.project), format('{0}/voice.wav', matrix.project)) }}
       - name: Cache faster-whisper tiny model
         if: ${{ hashFiles(format('{0}/storyboard.json', matrix.project)) != '' }}
         uses: actions/cache@v4
@@ -99,6 +104,8 @@ jobs:
           fi
       - name: Generate semantic SVG illustrations
         run: python -m engine.cli visuals "${{ matrix.project }}"
+      - name: Generate original ambient music and timed SFX
+        run: python -m engine.cli sound-design "${{ matrix.project }}"
       - name: Validate
         run: python -m engine.cli validate "${{ matrix.project }}"
       - name: Preview (strict layout lint + contact sheet)
@@ -128,7 +135,7 @@ jobs:
           for f in "$P/build/video.mp4" "$P/voice.wav" "$P/timing.json" "$P/build/preview/sheet.jpg" "$P/build/preview.txt" "$P/build/verify.txt" "$P/word_timing.json" "$P/build/thumbnail.jpg" "$P/build/metadata.json" "$P/build/publish.json" "$P/build/quality-report.json" "$P/assets/logo.svg"; do
             [ -f "$f" ] && FILES="$FILES $f"
           done
-          for f in "$P"/assets/generated/*.svg; do
+          for f in "$P"/assets/generated/*.svg "$P"/assets/audio/*.wav; do
             [ -f "$f" ] && FILES="$FILES $f"
           done
           [ -n "$FILES" ] && gh release create "$TAG" $FILES --target "$GITHUB_SHA" --title "$TAG" --notes "render of $P (run ${{ github.run_id }})"

@@ -93,7 +93,7 @@ def verify(project, video=None, scale=1.0):
                 "tags": p.meta.get("tags", []), "format": p.format, "width": vs["width"], "height": vs["height"],
                 "fps": fps, "duration_seconds": round(duration, 3), "video_codec": vs.get("codec_name"),
                 "audio_codec": au.get("codec_name") if au else None, "video_bytes": v.stat().st_size,
-                "thumbnail": thumbnail.name, "quality_status": report["status"], "audio_speed": p.meta.get("audio_speed", 1.0),
+                "thumbnail": thumbnail.name, "quality_status": report["status"], "audio_speed": p.meta.get("audio_speed", 1.0), "audio_design": bool(p.meta.get("audio_design")),
                 "word_alignment": ({"confidence": alignment.get("confidence"), "match_ratio": alignment.get("match_ratio"),
                                     "engine": alignment.get("engine"), "model": alignment.get("model")} if alignment else None)}
     (p.build / "metadata.json").write_text(json.dumps(metadata, ensure_ascii=False, indent=2), encoding="utf-8")
