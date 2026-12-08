@@ -5,7 +5,7 @@ on:
       project: {description: "مسار المشروع (projects/NAME)", required: true, default: "projects/prompt-video"}
       scale: {description: "مقياس الدقة (1 = كامل، 0.5 = نصف)", required: false, default: "1"}
   push:
-    paths: ["projects/**/storyboard.json", "projects/**/script.txt", "projects/**/assets/**", "projects/**/*.wav", "projects/**/*.mp3"]
+    paths: ["projects/**/storyboard.json", "projects/**/script.txt", "projects/**/assets/**", "projects/**/*.wav", "projects/**/*.mp3", "engine/**"]
 permissions:
   contents: write
   actions: write
