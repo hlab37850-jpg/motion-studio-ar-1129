@@ -37,6 +37,14 @@ def cmd_plan(a):
     sbf.write_text(json.dumps(sb, ensure_ascii=False, indent=1), encoding="utf-8")
     print(f"✅ {sbf} ({len(sb['scenes'])} مشهدًا أوليًا، {generated} رسوم SVG مخصصة). التخطيط آلي قائم على قواعد دلالية؛ راجعه قبل النشر.")
 
+def cmd_creative_dna(a):
+    from .creative_dna import apply_creative_dna
+    profile, audit = apply_creative_dna(a.project)
+    print(f"Creative DNA: {profile['category']} | theme={profile['theme']} | motion={profile['motion']} | sound={profile['sound']}")
+    print(f"Creative audit: {audit['status']} | max similarity={audit['max_similarity']:.3f}")
+    if audit["status"] == "warning":
+        print("⚠️ تشابه مرتفع في إعدادات الهوية مع مشروع سابق؛ راجع build/creative-audit.json")
+
 def cmd_sound_design(a):
     from .sound_design import apply_project_sound_design
     result = apply_project_sound_design(a.project)
@@ -157,7 +165,7 @@ def main(argv=None):
     s = add("plan", cmd_plan); s.add_argument("project"); s.add_argument("--audio"); s.add_argument("--title"); s.add_argument("--theme", default="midnight"); s.add_argument("--format", default="9:16"); s.add_argument("--lang", default="ar"); s.add_argument("--force", action="store_true")
     s = add("brief", cmd_brief); s.add_argument("project")
     s = add("visuals", cmd_visuals); s.add_argument("project")
-    s = add("sound-design", cmd_sound_design); s.add_argument("project")
+    s = add("creative-dna", cmd_creative_dna); s.add_argument("project")\n    s = add("sound-design", cmd_sound_design); s.add_argument("project")
     s = add("tempo", cmd_tempo); s.add_argument("project")
     s = add("align-needed", cmd_align_needed); s.add_argument("project")
     s = add("align", cmd_align); s.add_argument("project"); s.add_argument("--model", default="tiny")
