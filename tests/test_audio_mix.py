@@ -29,7 +29,7 @@ class AudioMixTests(unittest.TestCase):
         inputs, graph, label = build_audio_mix(self.p)
         self.assertEqual([x.name for x in inputs], ["music.wav", "whoosh.wav"])
         self.assertIn("sidechaincompress", graph)
-        self.assertIn("acompressor=threshold=0.08:ratio=2.5", graph)
+        self.assertNotIn("acompressor=", graph)
         self.assertIn("alimiter=limit=0.93", graph)
         self.assertNotIn("loudnorm=", graph)
         self.assertIn("adelay=500|500", graph)
