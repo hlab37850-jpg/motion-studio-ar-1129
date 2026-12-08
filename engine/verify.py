@@ -25,18 +25,22 @@ def verify(project, video=None, scale=1.0):
     if p.audio:
         ad = A.probe_duration(p.audio)
         chk("وجود مسار الصوت", au is not None)
+        chk("ترميز الصوت AAC", au is not None and au.get("codec_name") == "aac", au and au.get("codec_name"))
         chk("المدة تطابق الصوت (±0.1ث)", abs(dur - ad) <= .1, f"فيديو {dur:.2f}ث / صوت {ad:.2f}ث")
     else:
         chk("المدة", dur > 1, f"{dur:.2f}ث")
     # frames not blank / not frozen
     with tempfile.TemporaryDirectory() as td:
-        stds = []
+        stds, means = [], []
         from PIL import Image, ImageStat
         for k in range(6):
             t = dur * (k + .5) / 6
             f = os.path.join(td, f"{k}.png")
             subprocess.run(["ffmpeg", "-y", "-loglevel", "error", "-ss", f"{t:.2f}", "-i", str(v), "-frames:v", "1", "-vf", "scale=270:-1", f], check=True)
             im = Image.open(f).convert("L")
-            stds.append(ImageStat.Stat(im).stddev[0])
+            stats = ImageStat.Stat(im)
+            stds.append(stats.stddev[0])
+            means.append(stats.mean[0])
         chk("لقطات غير فارغة", min(stds) > 8, "انحراف معياري أدنى " + f"{min(stds):.1f}")
+        chk("لا توجد لقطات سوداء", min(means) > 3, "متوسط إضاءة أدنى " + f"{min(means):.1f}")
     return ok, res
