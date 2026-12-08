@@ -22,7 +22,7 @@ class AudioMixTests(unittest.TestCase):
         self.assertEqual(label, "[aout]")
         self.assertNotIn("asplit=2", graph)
         self.assertNotIn("narr_sc", graph)
-        self.assertIn("acompressor=threshold=0.08:ratio=2.5", graph)
+        self.assertNotIn("acompressor=", graph)
         self.assertIn("[narr_mix]", graph)
 
     def test_music_ducking_and_sfx_graph(self):
@@ -31,6 +31,7 @@ class AudioMixTests(unittest.TestCase):
         self.assertIn("sidechaincompress", graph)
         self.assertIn("acompressor=threshold=0.08:ratio=2.5", graph)
         self.assertIn("alimiter=limit=0.93", graph)
+        self.assertNotIn("loudnorm=", graph)
         self.assertIn("adelay=500|500", graph)
         self.assertEqual(label, "[aout]")
         self.assertIn("alimiter", graph)  # all fixtures are silent; do not feed NaN to AAC
