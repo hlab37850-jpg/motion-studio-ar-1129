@@ -133,7 +133,9 @@ jobs:
       - name: Render
         run: python -m engine.cli render "${{ matrix.project }}" --workers 4 --scale "${{ inputs.scale || '1' }}"
       - name: Verify
-        run: python -m engine.cli verify "${{ matrix.project }}" --scale "${{ inputs.scale || '1' }}" | tee "${{ matrix.project }}/build/verify.txt"
+        run: |
+          set -o pipefail
+          python -m engine.cli verify "${{ matrix.project }}" --scale "${{ inputs.scale || '1' }}" | tee "${{ matrix.project }}/build/verify.txt"
       - name: Publish to GitHub Release (does not use Actions storage quota)
         if: success()
         env:
