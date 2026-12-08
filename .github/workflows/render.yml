@@ -32,7 +32,7 @@ jobs:
             P='["${{ inputs.project }}"]'
           else
             LIST=$(git diff --name-only "${{ github.event.before }}" "${{ github.sha }}" -- projects 2>/dev/null | awk -F/ 'NF>=3{print $1"/"$2}' | sort -u || true)
-            [ -z "$LIST" ] && LIST=$(ls -d projects/*/ | sed 's:/$::')
+            [ -z "$LIST" ] && LIST="projects/prompt-video"
             P=$(printf '%s\n' "$LIST" | python3 -c "import sys,json;print(json.dumps([l.strip() for l in sys.stdin if l.strip()]))")
           fi
           echo "projects=$P" >> "$GITHUB_OUTPUT"
