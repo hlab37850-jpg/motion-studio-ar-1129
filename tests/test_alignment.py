@@ -20,6 +20,15 @@ class AlignmentTests(unittest.TestCase):
         self.assertGreaterEqual(rows[0][0], 1.0)
         self.assertLessEqual(rows[-1][1], 3.0)
 
+    def test_asr_word_outside_line_is_clipped_and_interpolated(self):
+        rows, matched = align_line("hello world", 0.0, 1.0, [
+            ("hello", 0.1, 0.4), ("world", 1.02, 1.1)
+        ])
+        self.assertEqual(matched, 1)
+        self.assertEqual(len(rows), 2)
+        self.assertLess(rows[1][0], rows[1][1])
+        self.assertLessEqual(rows[1][1], 1.0)
+
     def test_no_asr_words_falls_back_to_estimated_intervals(self):
         rows, matched = align_line("hello world", 2.0, 4.0, [])
         self.assertEqual(matched, 0)

@@ -26,12 +26,16 @@ def align_line(line, start, end, observed):
     for tag, i1, i2, j1, j2 in matcher.get_opcodes():
         if tag == "equal":
             for i, j in zip(range(i1, i2), range(j1, j2)):
-                mapped[i] = [max(start, observed[j][1]), min(end, observed[j][2])]
+                a, b = max(start, min(end, observed[j][1])), max(start, min(end, observed[j][2]))
+                if b > a:
+                    mapped[i] = [a, b]
         elif tag == "replace":
             for i, j in zip(range(i1, i2), range(j1, j2)):
                 similarity = difflib.SequenceMatcher(a=norm_expected[i], b=norm_observed[j]).ratio()
                 if similarity >= 0.58:
-                    mapped[i] = [max(start, observed[j][1]), min(end, observed[j][2])]
+                    a, b = max(start, min(end, observed[j][1])), max(start, min(end, observed[j][2]))
+                    if b > a:
+                        mapped[i] = [a, b]
     anchors = sorted((i, pair) for i, pair in mapped.items() if pair[1] > pair[0])
     rows = [None] * len(expected)
     for i, pair in anchors:
