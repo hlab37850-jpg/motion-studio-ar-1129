@@ -28,7 +28,18 @@
    "size": 170,
    "opacity": 0.78
   },
-  "audio_design": true
+  "audio_design": true,
+  "tts": {
+   "engine": "edge",
+   "voice": "ar-YE-SalehNeural",
+   "rate": "-5%",
+   "pitch": "-2Hz",
+   "gap": 0.72,
+   "lead": 0.35,
+   "tail": 0.65,
+   "regenerate": true,
+   "lang": "ar"
+  }
  },
  "audio": "voice.wav",
  "script": "script.txt",
