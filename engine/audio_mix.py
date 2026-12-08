@@ -1,4 +1,4 @@
-"""Optional music + sound-effect mixing with voice-aware ducking."""
+"""Mix narration with a quiet, constant-level music bed and timed effects."""
 from pathlib import Path
 import math
 import re
