@@ -30,7 +30,7 @@ def auto_storyboard(lines, timing, audio=None, title="", theme="midnight", fmt="
             b = a + 1
         words = re.sub(r"[.\u2026:]", " ", re.sub(r"[\u064B-\u065F\u0670\u0640]", "", lines[a - 1])).split()
         pan = -18 if len(scenes) % 2 == 0 else 18
-        visual = visual_spec(lines[a - 1], seg[i][1] - seg[i][0], final=(i == N - 1))
+        visual = visual_spec(lines[a - 1], seg[i][1] - seg[i][0], final=(b == N))
         scene = {"id": f"s{len(scenes)+1}", "lines": [a] if a == b else [a, b], "headline": visual.pop("headline", " ".join(words[:5])), "camera": {"from": {"x": 0, "y": 0, "zoom": 1.0}, "to": {"x": pan, "y": 0, "zoom": 1.035}, "easing": "io"}}
         scene.update(visual)
         scenes.append(scene)
