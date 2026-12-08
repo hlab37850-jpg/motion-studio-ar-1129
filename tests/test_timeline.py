@@ -8,17 +8,28 @@ class TimelineTests(unittest.TestCase):
         self.assertAlmostEqual(rows[0][0][0], 1.0)
         self.assertAlmostEqual(rows[0][-1][1], 3.0)
 
+    def test_explicit_word_intervals_override_estimate(self):
+        rows = word_intervals(["hello world"], [[1.0, 3.0]], [[[1.0, 1.4], [1.8, 3.0]]])
+        self.assertEqual(rows[0], [[1.0, 1.4], [1.8, 3.0]])
+
+    def test_explicit_intervals_are_checked(self):
+        with self.assertRaises(ValueError):
+            word_intervals(["hello world"], [[1.0, 3.0]], [[[1.0, 2.0]]])
+        with self.assertRaises(ValueError):
+            word_intervals(["hello world"], [[1.0, 3.0]], [[[1.0, 2.5], [2.2, 3.0]]])
+
     def test_line_cues_and_offsets(self):
         lines = ["first line", "second line"]
         segs = [[0.4, 1.8], [2.2, 4.0]]
         self.assertEqual(resolve_cue("L2", lines, segs), 2.2)
         self.assertEqual(resolve_cue("L2e-0.2", lines, segs), 3.8)
 
-    def test_word_cue(self):
+    def test_word_cue_uses_manual_alignment(self):
         lines = ["hello world"]
         segs = [[0.0, 2.0]]
-        self.assertAlmostEqual(resolve_cue("W1.1", lines, segs), 1.0, places=3)
-        self.assertAlmostEqual(resolve_cue("W1.1e", lines, segs), 2.0, places=3)
+        explicit = [[[0.0, .3], [.9, 2.0]]]
+        self.assertAlmostEqual(resolve_cue("W1.1", lines, segs, explicit), .9, places=3)
+        self.assertAlmostEqual(resolve_cue("W1.1e", lines, segs, explicit), 2.0, places=3)
 
     def test_invalid_cues(self):
         with self.assertRaises(ValueError): resolve_cue("W1.9", ["hello"], [[0, 1]])

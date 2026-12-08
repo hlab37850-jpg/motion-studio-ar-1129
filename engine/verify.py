@@ -1,5 +1,6 @@
-import json, subprocess, statistics, tempfile, os
+import json, re, subprocess, tempfile
 from pathlib import Path
+from PIL import Image, ImageChops, ImageStat
 from .project import Project, FORMATS
 from . import audio as A
 
@@ -9,38 +10,74 @@ def verify(project, video=None, scale=1.0):
     res, ok = [], True
     def chk(name, cond, detail=""):
         nonlocal ok
-        ok &= bool(cond)
-        res.append((("✅" if cond else "❌"), name, detail))
+        passed = bool(cond)
+        ok &= passed
+        res.append({"passed": passed, "name": name, "detail": str(detail or "")})
     if not v.exists():
         return False, [("❌", "الملف موجود", str(v))]
-    j = json.loads(subprocess.run(["ffprobe", "-v", "error", "-print_format", "json", "-show_streams", "-show_format", str(v)], capture_output=True, text=True).stdout)
-    vs = next((s for s in j["streams"] if s["codec_type"] == "video"), None)
-    au = next((s for s in j["streams"] if s["codec_type"] == "audio"), None)
+    data = json.loads(subprocess.run(["ffprobe", "-v", "error", "-print_format", "json", "-show_streams", "-show_format", str(v)],
+                                     capture_output=True, text=True, check=True).stdout)
+    vs = next((s for s in data["streams"] if s["codec_type"] == "video"), None)
+    au = next((s for s in data["streams"] if s["codec_type"] == "audio"), None)
+    if not vs:
+        return False, [("❌", "مسار الفيديو", "لم يعثر ffprobe على مسار فيديو")]
     W, H = FORMATS[p.format]
-    chk("ترميز H.264", vs and vs["codec_name"] == "h264", vs and vs["codec_name"])
-    chk("الأبعاد", vs and abs(vs["width"] - W * scale) <= 2 and abs(vs["height"] - H * scale) <= 2, f"{vs['width']}x{vs['height']} (المتوقع {int(W*scale)}x{int(H*scale)})")
+    chk("ترميز H.264", vs.get("codec_name") == "h264", vs.get("codec_name"))
+    chk("الأبعاد", abs(vs["width"] - W * scale) <= 2 and abs(vs["height"] - H * scale) <= 2,
+        f"{vs['width']}x{vs['height']} (المتوقع {int(W*scale)}x{int(H*scale)})")
     num, den = vs["r_frame_rate"].split("/")
-    chk("معدل الإطارات", abs(float(num) / float(den) - p.fps) < .01, vs["r_frame_rate"])
-    dur = float(j["format"]["duration"])
+    fps = float(num) / float(den)
+    chk("معدل الإطارات", abs(fps - p.fps) < .01, vs["r_frame_rate"])
+    duration = float(data["format"]["duration"])
     if p.audio:
-        ad = A.probe_duration(p.audio)
+        audio_duration = A.probe_duration(p.audio)
         chk("وجود مسار الصوت", au is not None)
         chk("ترميز الصوت AAC", au is not None and au.get("codec_name") == "aac", au and au.get("codec_name"))
-        chk("المدة تطابق الصوت (±0.1ث)", abs(dur - ad) <= .1, f"فيديو {dur:.2f}ث / صوت {ad:.2f}ث")
+        chk("المدة تطابق الصوت (±0.1ث)", abs(duration - audio_duration) <= .1,
+            f"فيديو {duration:.2f}ث / صوت {audio_duration:.2f}ث")
+        measured = subprocess.run(["ffmpeg", "-hide_banner", "-i", str(v), "-vn", "-af", "volumedetect", "-f", "null", "-"],
+                                  capture_output=True, text=True)
+        match = re.search(r"max_volume:\s*(-?[\d.]+)\s*dB", measured.stderr)
+        if match:
+            peak = float(match.group(1))
+            chk("ذروة الصوت دون تشبع", peak <= -0.1, f"{peak:.1f} dBFS")
+            chk("الصوت غير صامت", peak > -48.0, f"{peak:.1f} dBFS")
+        else:
+            chk("قياس مستوى الصوت", False, "تعذر استخراج max_volume من FFmpeg")
     else:
-        chk("المدة", dur > 1, f"{dur:.2f}ث")
-    # frames not blank / not frozen
+        chk("المدة", duration > 1, f"{duration:.2f}ث")
+    p.build.mkdir(parents=True, exist_ok=True)
     with tempfile.TemporaryDirectory() as td:
-        stds, means = [], []
-        from PIL import Image, ImageStat
-        for k in range(6):
-            t = dur * (k + .5) / 6
-            f = os.path.join(td, f"{k}.png")
-            subprocess.run(["ffmpeg", "-y", "-loglevel", "error", "-ss", f"{t:.2f}", "-i", str(v), "-frames:v", "1", "-vf", "scale=270:-1", f], check=True)
-            im = Image.open(f).convert("L")
+        frames, stds, means = [], [], []
+        for k in range(8):
+            timestamp = duration * (k + .5) / 8
+            frame = Path(td) / f"{k}.png"
+            subprocess.run(["ffmpeg", "-y", "-loglevel", "error", "-ss", f"{timestamp:.3f}", "-i", str(v),
+                            "-frames:v", "1", "-vf", "scale=270:-1", str(frame)], check=True)
+            if not frame.exists():
+                continue
+            im = Image.open(frame).convert("L")
+            frames.append(im.copy())
             stats = ImageStat.Stat(im)
             stds.append(stats.stddev[0])
             means.append(stats.mean[0])
-        chk("لقطات غير فارغة", min(stds) > 8, "انحراف معياري أدنى " + f"{min(stds):.1f}")
-        chk("لا توجد لقطات سوداء", min(means) > 3, "متوسط إضاءة أدنى " + f"{min(means):.1f}")
-    return ok, res
+        chk("لقطات غير فارغة", bool(stds) and min(stds) > 8,
+            "انحراف معياري أدنى " + (f"{min(stds):.1f}" if stds else "غير متاح"))
+        chk("لا توجد لقطات سوداء", bool(means) and min(means) > 3,
+            "متوسط إضاءة أدنى " + (f"{min(means):.1f}" if means else "غير متاح"))
+        diffs = [ImageStat.Stat(ImageChops.difference(frames[i-1], frames[i])).mean[0]
+                 for i in range(1, len(frames))]
+        motion = max(diffs, default=0.0)
+        chk("تغيّر بصري عبر الفيديو", motion > 0.08, f"أعلى فرق بين عينات متتابعة {motion:.3f}")
+    thumbnail = p.build / "thumbnail.jpg"
+    thumb_time = max(0.0, min(duration - .05, duration * .38))
+    subprocess.run(["ffmpeg", "-y", "-loglevel", "error", "-ss", f"{thumb_time:.3f}", "-i", str(v),
+                    "-frames:v", "1", "-q:v", "2", str(thumbnail)], check=True)
+    report = {"status": "passed" if ok else "failed", "video": str(v), "duration_seconds": round(duration, 3), "checks": res}
+    (p.build / "quality-report.json").write_text(json.dumps(report, ensure_ascii=False, indent=2), encoding="utf-8")
+    metadata = {"title": p.meta.get("title", p.dir.name), "format": p.format, "width": vs["width"], "height": vs["height"],
+                "fps": fps, "duration_seconds": round(duration, 3), "video_codec": vs.get("codec_name"),
+                "audio_codec": au.get("codec_name") if au else None, "video_bytes": v.stat().st_size,
+                "thumbnail": thumbnail.name, "quality_status": report["status"]}
+    (p.build / "metadata.json").write_text(json.dumps(metadata, ensure_ascii=False, indent=2), encoding="utf-8")
+    return ok, [("✅" if x["passed"] else "❌", x["name"], x["detail"]) for x in res]
