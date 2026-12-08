@@ -1,7 +1,7 @@
 import json, tempfile, unittest, math, shutil, wave, struct
 from pathlib import Path
 from types import SimpleNamespace
-from engine.tts import config, needed, prep_text, _balance_segment
+from engine.tts import config, needed, prep_text, _balance_segment, _trim, SR
 
 class NeuralVoiceTests(unittest.TestCase):
     def test_sentence_normalizer_balances_different_input_levels(self):
@@ -22,6 +22,12 @@ class NeuralVoiceTests(unittest.TestCase):
                 rms = math.sqrt(sum(x * x for x in data) / len(data))
                 outputs.append(20 * math.log10(max(rms, 1) / 32767))
             self.assertLess(abs(outputs[0] - outputs[1]), 3.0, outputs)
+
+    def test_trim_preserves_quiet_initial_consonant(self):
+        samples = [0] * int(SR * 0.25) + [25] * int(SR * 0.03) + [900] * int(SR * 0.25)
+        trimmed = _trim(samples)
+        self.assertGreaterEqual(len(trimmed), int(SR * 0.40))
+        self.assertEqual(trimmed[0], 0)
 
     def test_default_is_yemeni_male_neural_voice(self):
         cfg = config(SimpleNamespace(tts_cfg=None, meta={"lang":"ar"}))
@@ -45,11 +51,10 @@ class NeuralVoiceTests(unittest.TestCase):
         with tempfile.TemporaryDirectory() as tmp:
             root = Path(tmp)
             (root / "voice.wav").write_bytes(b"existing audio")
-            (root / "timing.json").write_text(json.dumps({"tts":{"engine":"edge","voice":"ar-YE-SalehNeural"}}))
-            project = SimpleNamespace(
-                tts_cfg={"engine":"edge","voice":"ar-YE-SalehNeural"},
-                dir=root, audio_name="voice.wav"
-            )
+            project = SimpleNamespace(tts_cfg={"engine":"edge","voice":"ar-YE-SalehNeural"},
+                                      dir=root, audio_name="voice.wav", meta={"lang":"ar"}, lines=["hello"])
+            from engine.tts import _signature
+            (root / "timing.json").write_text(json.dumps({"tts":{"signature":_signature(project, config(project))}}))
             self.assertFalse(needed(project))
 
     def test_arabic_script_preparation_preserves_diacritics(self):
