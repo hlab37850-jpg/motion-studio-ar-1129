@@ -55,28 +55,15 @@ def build_audio_mix(project):
         "aresample=48000,aformat=sample_fmts=fltp:channel_layouts=stereo,"
         "alimiter=limit=0.93:attack=5:release=80"
     )
-    if music:
-        chains = [f"[1:a]{voice_chain},asplit=2[narr_sc][narr_mix]"]
-    else:
-        chains = [f"[1:a]{voice_chain}[narr_mix]"]
+    chains = [f"[1:a]{voice_chain}[narr_mix]"]
     base = "narr_mix"
     if music:
         path = _asset(project, music, "audio_mix.music")
         gain = _gain(cfg.get("music_gain"), 0.18, "music_gain")
         inputs.append(path)
         chains.append(f"[2:a]aresample=48000,volume={gain:.4f}[music]")
-        try:
-            ratio = float(cfg.get("duck_ratio", 8))
-            attack = int(cfg.get("duck_attack_ms", 20))
-            release = int(cfg.get("duck_release_ms", 350))
-        except (TypeError, ValueError):
-            raise AudioMixError("إعدادات خفض الموسيقى يجب أن تكون رقمية")
-        if not math.isfinite(ratio) or not 1 <= ratio <= 20:
-            raise AudioMixError("duck_ratio يجب أن يكون بين 1 و20")
-        if not 1 <= attack <= 2000 or not 20 <= release <= 5000:
-            raise AudioMixError("قيم duck_attack_ms/release_ms خارج الحدود")
-        chains.append(f"[music][narr_sc]sidechaincompress=threshold=0.03:ratio={ratio:.3f}:attack={attack}:release={release}[ducked]")
-        chains.append("[narr_mix][ducked]amix=inputs=2:duration=first:dropout_transition=2[base]")
+        # Constant low-level music bed: no sidechain pumping or voice gain modulation.
+        chains.append("[narr_mix][music]amix=inputs=2:duration=first:dropout_transition=0:normalize=0[base]")
         base = "base"
     sfx = cfg.get("sfx", [])
     if not isinstance(sfx, list):
