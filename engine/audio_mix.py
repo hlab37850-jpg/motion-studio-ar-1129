@@ -50,10 +50,10 @@ def build_audio_mix(project):
     from .timeline import resolve_cue, load_word_timing
     inputs = []
     music = cfg.get("music")
+    # Per-sentence TTS mastering is already applied; do not add makeup gain again.
     voice_chain = (
         "aresample=48000,aformat=sample_fmts=fltp:channel_layouts=stereo,"
-        "acompressor=threshold=0.08:ratio=2.5:attack=15:release=220:makeup=2,"
-        "alimiter=limit=0.93"
+        "alimiter=limit=0.93:attack=5:release=80"
     )
     if music:
         chains = [f"[1:a]{voice_chain},asplit=2[narr_sc][narr_mix]"]
@@ -98,10 +98,6 @@ def build_audio_mix(project):
         chains.append(f"[{idx}:a]aresample=48000,volume={gain:.4f},adelay={delay}|{delay}[sfx{i}]")
         chains.append(f"[{base}][sfx{i}]amix=inputs=2:duration=first:dropout_transition=0[mix{i}]")
         base = f"mix{i}"
-    if cfg.get("normalize", True) and _has_signal([project.audio, *inputs]):
-        chains.append(f"[{base}]loudnorm=I=-16:TP=-1.5:LRA=8[aout]")
-    elif cfg.get("normalize", True):
-        chains.append(f"[{base}]alimiter=limit=0.95[aout]")
-    else:
-        chains.append(f"[{base}]anull[aout]")
+    # Avoid programme-level loudnorm: lead/gap/tail silence can skew narration level.
+    chains.append(f"[{base}]alimiter=limit=0.93:attack=5:release=80[aout]")
     return inputs, ";".join(chains), "[aout]"
