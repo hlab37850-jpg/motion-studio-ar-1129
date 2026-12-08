@@ -158,6 +158,17 @@
         "maxItems": 2
       }
     },
+    "audio_mix": {
+      "type": "object",
+      "properties": {
+        "music": {"type": "string"},
+        "music_gain": {"type": "number", "minimum": 0, "maximum": 2},
+        "duck_ratio": {"type": "number", "minimum": 1, "maximum": 20},
+        "duck_attack_ms": {"type": "integer", "minimum": 1, "maximum": 2000},
+        "duck_release_ms": {"type": "integer", "minimum": 20, "maximum": 5000},
+        "sfx": {"type": "array", "items": {"type": "object", "required": ["src"], "properties": {"src": {"type": "string"}, "at": {"type": "number", "minimum": 0}, "gain": {"type": "number", "minimum": 0, "maximum": 2}}}}
+      }
+    },
     "captions": {
       "type": "object",
       "properties": {
