@@ -1,5 +1,5 @@
 """Natural neural male Arabic narration (Edge TTS) with exact per-line timing.
-Supertonic remains available as an offline/local alternative.
+Supertonic remains available as an offline/local alternative. The preferred production voice is the Yemeni male neural voice.
 """
 import array, asyncio, hashlib, json, re, subprocess, wave
 from pathlib import Path
