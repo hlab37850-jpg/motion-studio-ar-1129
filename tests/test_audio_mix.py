@@ -1,4 +1,4 @@
-import tempfile, unittest, wave
+import tempfile, unittest, wave, subprocess, shutil
 from pathlib import Path
 from types import SimpleNamespace
 from engine.audio_mix import build_audio_mix, AudioMixError
@@ -21,6 +21,19 @@ class AudioMixTests(unittest.TestCase):
         self.assertIn("sidechaincompress", graph)
         self.assertIn("adelay=2500|2500", graph)
         self.assertEqual(label, "[aout]")
+
+    def test_ffmpeg_accepts_mixed_audio_graph(self):
+        if not shutil.which("ffmpeg"):
+            self.skipTest("ffmpeg unavailable")
+        inputs, graph, label = build_audio_mix(self.p)
+        out = self.d / "mixed.mp4"
+        cmd = ["ffmpeg", "-y", "-v", "error", "-f", "lavfi", "-i", "color=c=black:s=64x64:d=0.5:r=10", "-i", str(self.voice)]
+        for path in inputs:
+            cmd += ["-i", str(path)]
+        cmd += ["-filter_complex", graph, "-map", "0:v:0", "-map", label, "-c:v", "libx264", "-c:a", "aac", "-shortest", str(out)]
+        result = subprocess.run(cmd, capture_output=True, text=True)
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertTrue(out.is_file())
 
     def test_reject_path_traversal(self):
         self.p.sb["audio_mix"]["music"] = "../outside.wav"
