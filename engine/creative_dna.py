@@ -14,7 +14,7 @@ KEYWORDS = {
     "technology": ("ذكاء اصطناعي","برمجة","كود","اندرويد","تقنية","ai","code","python","android","software","api","github","terminal","server"),
     "product_ad": ("اعلان","تسويق","منتج","تطبيقنا","اشترك","حمل الان","جرّب","اطلب","ميزة","product","launch","download","buy","promotion","advertisement"),
     "story": ("قصة","حكاية","رحلة","وثائقي","تاريخ","شخصية","ذكريات","حياة","story","documentary","history","journey"),
-    "education": ("تعلم","شرح","درس","خطوات","تعليمي","دليل","tutorial","lesson","learn","guide","how to")
+    "education": ("تعلم","شرح","درس","خطوات","تعليمي","دليل","كيف تكتب","tutorial","lesson","learn","guide","how to")
 }
 
 def _norm(value):
@@ -73,7 +73,7 @@ def apply_creative_dna(project_dir):
     for key in ("theme","palette","typography","motion","pacing","sound"):
         if key in overrides:
             profile[key] = overrides[key]
-    meta["theme"] = profile["theme"]
+    profile["fingerprint"] = hashlib.sha256(json.dumps({k:v for k,v in profile.items() if k not in ("seed","fingerprint")},sort_keys=True).encode()).hexdigest()[:16]\n    meta["theme"] = profile["theme"]
     meta["colors"] = dict(profile["palette"])
     meta["creative_dna"] = profile
     if "audio_design" not in meta:
