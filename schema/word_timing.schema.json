@@ -1,0 +1,33 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Motion Engine word timing sidecar",
+  "type": "object",
+  "required": [
+    "lines"
+  ],
+  "properties": {
+    "method": {
+      "type": "string",
+      "description": "Source of the word timestamps, e.g. manual-reviewed or forced-aligner"
+    },
+    "confidence": {
+      "type": "string",
+      "description": "Human-reviewed confidence label"
+    },
+    "lines": {
+      "type": "array",
+      "items": {
+        "type": "array",
+        "items": {
+          "type": "array",
+          "items": {
+            "type": "number"
+          },
+          "minItems": 2,
+          "maxItems": 2
+        }
+      }
+    }
+  },
+  "additionalProperties": true
+}

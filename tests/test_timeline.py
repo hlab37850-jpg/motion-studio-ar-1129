@@ -31,6 +31,19 @@ class TimelineTests(unittest.TestCase):
         self.assertAlmostEqual(resolve_cue("W1.1", lines, segs, explicit), .9, places=3)
         self.assertAlmostEqual(resolve_cue("W1.1e", lines, segs, explicit), 2.0, places=3)
 
+    def test_word_timing_sidecar_loads_reviewed_intervals(self):
+        import json, tempfile
+        from pathlib import Path
+        from engine.timeline import load_word_timing
+        with tempfile.TemporaryDirectory() as tmp:
+            Path(tmp, "word_timing.json").write_text(json.dumps({
+                "method": "manual-reviewed", "confidence": "high",
+                "lines": [[[0.0, 0.3], [0.8, 1.0]]]
+            }), encoding="utf-8")
+            result = load_word_timing(tmp, ["hello world"], [[0.0, 1.0]])
+            self.assertEqual(result["method"], "manual-reviewed")
+            self.assertEqual(result["lines"], [[[0.0, 0.3], [0.8, 1.0]]])
+
     def test_invalid_cues(self):
         with self.assertRaises(ValueError): resolve_cue("W1.9", ["hello"], [[0, 1]])
         with self.assertRaises(ValueError): resolve_cue("L2", ["hello"], [[0, 1]])

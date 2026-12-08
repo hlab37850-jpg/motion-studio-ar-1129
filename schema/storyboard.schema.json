@@ -90,7 +90,7 @@
             "speed": {
               "type": "number",
               "minimum": 0.7,
-              "maximum": 2.0
+              "maximum": 2
             },
             "steps": {
               "type": "integer",
@@ -161,12 +161,63 @@
     "audio_mix": {
       "type": "object",
       "properties": {
-        "music": {"type": "string"},
-        "music_gain": {"type": "number", "minimum": 0, "maximum": 2},
-        "duck_ratio": {"type": "number", "minimum": 1, "maximum": 20},
-        "duck_attack_ms": {"type": "integer", "minimum": 1, "maximum": 2000},
-        "duck_release_ms": {"type": "integer", "minimum": 20, "maximum": 5000},
-        "sfx": {"type": "array", "items": {"type": "object", "required": ["src"], "properties": {"src": {"type": "string"}, "at": {"oneOf": [{"type": "number", "minimum": 0}, {"type": "string"}]}, "gain": {"type": "number", "minimum": 0, "maximum": 2}}}}
+        "music": {
+          "type": "string"
+        },
+        "music_gain": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 2
+        },
+        "duck_ratio": {
+          "type": "number",
+          "minimum": 1,
+          "maximum": 20
+        },
+        "duck_attack_ms": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 2000
+        },
+        "duck_release_ms": {
+          "type": "integer",
+          "minimum": 20,
+          "maximum": 5000
+        },
+        "sfx": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "required": [
+              "src"
+            ],
+            "properties": {
+              "src": {
+                "type": "string"
+              },
+              "at": {
+                "oneOf": [
+                  {
+                    "type": "number",
+                    "minimum": 0
+                  },
+                  {
+                    "type": "string"
+                  }
+                ]
+              },
+              "gain": {
+                "type": "number",
+                "minimum": 0,
+                "maximum": 2
+              }
+            }
+          }
+        },
+        "normalize": {
+          "type": "boolean",
+          "default": true
+        }
       }
     },
     "captions": {
@@ -256,9 +307,18 @@
           "camera": {
             "type": "object",
             "properties": {
-              "easing": {"enum": ["io", "linear"]},
-              "from": {"$ref": "#/$defs/cameraPoint"},
-              "to": {"$ref": "#/$defs/cameraPoint"}
+              "easing": {
+                "enum": [
+                  "io",
+                  "linear"
+                ]
+              },
+              "from": {
+                "$ref": "#/$defs/cameraPoint"
+              },
+              "to": {
+                "$ref": "#/$defs/cameraPoint"
+              }
             }
           },
           "pre": {
@@ -272,7 +332,26 @@
     }
   },
   "$defs": {
-    "cameraPoint": {"type": "object", "properties": {"x": {"type": "number", "minimum": -120, "maximum": 120}, "y": {"type": "number", "minimum": -120, "maximum": 120}, "zoom": {"type": "number", "minimum": 0.8, "maximum": 1.5}}},
+    "cameraPoint": {
+      "type": "object",
+      "properties": {
+        "x": {
+          "type": "number",
+          "minimum": -120,
+          "maximum": 120
+        },
+        "y": {
+          "type": "number",
+          "minimum": -120,
+          "maximum": 120
+        },
+        "zoom": {
+          "type": "number",
+          "minimum": 0.8,
+          "maximum": 1.5
+        }
+      }
+    },
     "element": {
       "type": "object",
       "required": [
